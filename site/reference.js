@@ -1,34 +1,30 @@
-/* global createReference */
+// One document, one set of anchors. Keep the written chapters available
+// without scripts. Create the longer API sections only when opened.
 (() => {
   'use strict';
-
   const $ = id => document.getElementById(id);
+  const en = document.documentElement.lang === 'en';
+  const tr = (ru, english) => en ? english : ru;
   const content = $('content');
-  if (!window.GoFormsAPI || typeof createReference !== 'function') {
-    content.innerHTML = '<h1>Не удалось открыть справочник</h1><p>Распакуйте всю папку site и откройте ru/reference.html. Из исходников восстановить индекс можно командой <code>go generate .</code> в корне GoForms.</p>';
-    return;
-  }
-  const { types, examples } = window.GoFormsAPI;
-  const { examplesByType, membersByType, memberExamples, groups, equivalents, search, valid } = createReference(window.GoFormsAPI);
+  const input = $('query');
   const nav = $('catalog');
   const outline = $('outline');
-  const input = $('query');
   const matches = $('matches');
   const browse = $('browse');
-  const count = Object.keys(examples).length;
-  const fullName = name => name === 'Package' ? 'Пакет goforms' : name;
+  const language = $('language');
+  const docTitle = document.title;
   const esc = s => String(s).replace(/[&<>"']/g, ch =>
-    ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[ch]);
+    ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch]));
   const link = (href, label = href) => '<a href="#' + esc(href) + '">' + esc(label) + '</a>';
+  const fullName = name => name === 'Package' ? tr('Пакет goforms', 'Package goforms') : name;
   const links = names => '<div class="jump-list">' + names.map(n => link(n, fullName(n))).join('') + '</div>';
   const note = html => '<div class="note">' + html + '</div>';
-  let headings = [];
-  let sources = [];
+  const compact = str => str.replace(/\s+/g, ' ').trim();
 
   const theme = $('theme');
   function setTheme(mode) {
     document.documentElement.dataset.theme = mode;
-    theme.title = mode === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему';
+    theme.title = mode === 'dark' ? tr('Включить светлую тему', 'Switch to light theme') : tr('Включить тёмную тему', 'Switch to dark theme');
     theme.setAttribute('aria-label', theme.title);
   }
   let preference;
@@ -39,16 +35,6 @@
     setTheme(mode);
     try { localStorage.setItem('goforms-theme', mode); } catch { /* keep this tab's preference */ }
   };
-
-  function navigation() {
-    nav.innerHTML = link('home', 'Обзор') + link('start', 'Первый проект') +
-      link('examples', 'Примеры программ · ' + count) + link('winforms', 'Из WinForms в Go') +
-      '<hr>' + [...groups].map(([group, names]) =>
-        '<details><summary>' + esc(group) + '</summary>' +
-        names.map(n => link(n, fullName(n))).join('') + '</details>').join('') +
-      '<hr><a href="guide.html">Руководство</a><a href="datagridview.html">Работа с таблицей</a>' +
-      '<a href="index.html">О проекте</a>';
-  }
 
   function showCatalog(open) {
     nav.classList.toggle('open', open);
@@ -69,12 +55,28 @@
     return html + esc(source.slice(last));
   }
 
+  const chapters = [...document.querySelectorAll('#guide > section')].map(section => ({
+    href: section.id, title: compact(section.querySelector('h2').textContent),
+    group: section.dataset.group, text: compact(section.textContent)
+  }));
+  if (!window.GoFormsAPI || typeof createReference !== 'function') {
+    input.disabled = true;
+    input.placeholder = tr('Поиск по тексту — Ctrl+F', 'Find on this page with Ctrl+F');
+    $('types').textContent = tr('Не найден индекс. Скопируйте папку site целиком или выполните go generate . из корня GoForms.',
+      'Missing API index. Copy the entire site directory or run go generate . from the GoForms checkout.');
+    return;
+  }
+  const {types, examples} = window.GoFormsAPI;
+  const {examplesByType, membersByType, memberExamples, groups, equivalents, search, valid} =
+    createReference(window.GoFormsAPI, chapters);
+
+  const sources = [];
   function block(code, label = 'Go', body = '') {
     const id = sources.push({code, body}) - 1;
-    const tabs = body ? '<button data-mode="code" aria-pressed="true">Программа</button>' +
-      '<button data-mode="body" aria-pressed="false">Фрагмент</button>' : '<span>' + esc(label) + '</span>';
+    const tabs = body ? '<button data-mode="code" aria-pressed="true">' + tr('Программа', 'Program') + '</button>' +
+      '<button data-mode="body" aria-pressed="false">' + tr('Фрагмент', 'Snippet') + '</button>' : '<span>' + esc(label) + '</span>';
     return '<div class="source" data-source="' + id + '"><div class="source-head">' + tabs +
-      '<button data-copy type="button">Копировать</button></div><pre tabindex="0"><code>' +
+      '<button data-copy type="button">' + tr('Копировать', 'Copy') + '</button></div><pre tabindex="0"><code>' +
       (label === 'Go' ? highlight(code) : esc(code)) + '</code></pre></div>';
   }
 
@@ -92,131 +94,56 @@
       selection.selectAllChildren(element);
       let copied = false;
       try { copied = document.execCommand('copy'); } catch { /* manual copy below */ }
-      if (!copied) { notice('Код выделен. Нажмите Ctrl+C.'); return; }
+      if (!copied) { notice(tr('Код выделен. Нажмите Ctrl+C.', 'Code selected. Press Ctrl+C.')); return; }
       selection.removeAllRanges();
     }
-    notice('Код скопирован');
+    notice(tr('Код скопирован', 'Code copied'));
   }
   content.addEventListener('click', event => {
-    const button = event.target.closest('.source button');
+    const button = event.target.closest('.source button, figure.code button');
     if (!button) return;
+    const figure = button.closest('figure.code');
+    if (figure) { copy(figure.querySelector('pre')); return; }
     const box = button.closest('[data-source]');
     const code = box.querySelector('code');
     if (button.hasAttribute('data-copy')) { copy(code); return; }
     code.innerHTML = highlight(sources[box.dataset.source][button.dataset.mode]);
     box.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
   });
+  for (const figure of document.querySelectorAll('figure.code')) {
+    if (!figure.querySelector('pre')) continue;
+    const caption = figure.querySelector('figcaption') || figure.insertBefore(document.createElement('figcaption'), figure.firstChild);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = tr('Копировать', 'Copy');
+    caption.appendChild(button);
+    figure.querySelector('pre').tabIndex = 0;
+  }
+  $('equivalents').innerHTML = '<table><thead><tr><th>WinForms</th><th>GoForms</th></tr></thead><tbody>' +
+    equivalents.map(([name, href, task]) => '<tr><td><code>' + esc(name) + '</code></td><td>' +
+      link(href) + '<br>' + esc(task) + '</td></tr>').join('') + '</tbody></table>';
 
-  function section(id, title) {
-    headings.push({id, title});
-    return '<h2 id="s-' + id + '">' + esc(title) + '</h2>';
-  }
-  function title(name, description, parent = '') {
-    document.title = name === 'Справочник GoForms' ? name : name + ' · Справочник GoForms';
-    return '<div class="trail">' + link('home', 'GoForms') + '<span> / </span>' + (parent || 'Справочник') +
-      '</div><h1>' + esc(name) + '</h1><p class="lead">' + esc(description) + '</p>';
-  }
-  function cards(entries) {
-    return '<div class="choices">' + entries.map(([href, caption, detail]) =>
-      '<a href="#' + esc(href) + '"><b>' + esc(caption) + '</b><small>' + esc(detail) + '</small></a>'
-    ).join('') + '</div>';
-  }
   function examplesList(ids) {
-    return cards(ids.map(id => ['recipe/' + id, examples[id].title, id.split('_')[0]]));
+    return '<div class="choices">' + ids.map(id => '<a href="#recipe/' + esc(id) + '"><b>' +
+      esc(examples[id].title) + '</b><small>' + esc(id.split('_')[0]) + '</small></a>').join('') + '</div>';
   }
-  function sample(id) {
-    const {code, body} = examples[id];
-    return block(code, 'Go', body) +
-      '<p class="subtle">Сохраните программу в <code>main.go</code> или вставьте фрагмент после создания <code>form</code> и до <code>goforms.Run(form)</code>. Импорты есть в полной программе.</p>';
-  }
-  function amount(value, forms) {
-    const index = {one: 0, few: 1, many: 2}[new Intl.PluralRules('ru').select(value)];
-    return value + ' ' + forms[index];
-  }
-  function home() {
-    return title('Справочник GoForms',
-      'Ищите по задаче, имени в Go или WinForms. В справочнике ' + amount(Object.keys(types).length - 1, ['тип','типа','типов']) +
-      ' и ' + amount(count, ['пример','примера','примеров']) + '. Поиск и код доступны без интернета.') +
-      cards([
-        ['start', 'Создать первую форму', 'Подготовка, запуск и сборка'],
-        ['winforms', 'Перейти с WinForms', 'Свойства, методы и события'],
-        ['recipe/BindingSource', 'Связать таблицу с данными', 'BindingSource и DataGridView'],
-        ['examples', 'Открыть все примеры', 'Готовые программы и фрагменты']
-      ]) + section('popular', 'Часто нужны') +
-      links(['Form','Button','TextBox','Label','ComboBox','ListBox','DataGridView','BindingSource',
-        'Panel','TableLayoutPanel','OpenFileDialog','Timer']) +
-      '<p class="subtle"><kbd>/</kbd> или <kbd>Ctrl K</kbd> открывает поиск. Выберите результат стрелками и нажмите <kbd>Enter</kbd>.</p>' +
-      section('tasks', 'Как это сделать') +
-      examplesList(['Form_dialog','Form_tabOrder','BindingSource_validation','DataGridView_batch','OpenFileDialog','SaveFileDialog','Form_background','Form_closing']) +
-      section('first', 'Окно с кнопкой по умолчанию') + sample('Form');
-  }
-
-  function start() {
-    return title('Первый проект', 'Используйте исходники той же версии, что и справочник. Для работы без интернета заранее подготовьте зависимости и инструменты сборки.') +
-      section('prepare', 'Проверить окружение') +
-      '<p>Откройте терминал в папке GoForms с файлом <code>go.mod</code>. Нужен Go 1.23 или новее. Для окна на Windows нужен 64-разрядный GCC с MinGW-w64 в PATH. На Linux нужны C-компилятор и заголовки OpenGL и X11. На macOS установите инструменты разработчика Xcode.</p>' +
-      block('go version\ngo env CGO_ENABLED\ngo run ./examples/hello', 'Терминал') +
-      '<p>Значение <code>CGO_ENABLED</code> для настольного приложения должно быть <code>1</code>. Первый запуск собирает графические зависимости. Закройте окно, чтобы вернуться в терминал.</p>' +
-      section('new', 'Создать форму') +
-      block('go run ./cmd/goforms new ./work/task1\ngo run ./cmd/goforms form DetailsForm ./work/task1\ngo run ./work/task1', 'Терминал') +
-      '<p>Шаблон разделяет запуск, расположение и обработчики. Для одной программы из справочника создайте отдельную пустую папку <code>work/demo</code> внутри GoForms, сохраните там <code>main.go</code> и выполните <code>go run ./work/demo</code>.</p>' +
-      section('snippets', 'Быстрый ввод в VS Code') +
-      '<p>Откройте папку GoForms целиком. В файле Go наберите <code>gf</code> и нажмите <kbd>Ctrl</kbd> + <kbd>Пробел</kbd>. Выберите шаблон. Переходите между полями клавишей <kbd>Tab</kbd>.</p>' +
-      '<p><code>gfform</code> создаёт программу в пустом файле. Внутри функции используйте <code>gfbutton</code>, <code>gftext</code>, <code>gfgrid</code>, <code>gfbind</code>, <code>gfopen</code> и <code>gfsave</code>. Имя формы по умолчанию — <code>form</code>. В методе шаблона замените его на <code>mf</code>.</p>' +
-      section('offline', 'Подготовиться к работе без сети') +
-      '<p>В исходном репозитории до отключения интернета выполните <code>go mod vendor</code>. Если папка <code>vendor</code> уже входит в комплект, используйте её сразу. На целевом компьютере проверьте сборку и запуск до начала работы.</p>' +
-      block('go test -mod=vendor -tags ci ./...\ngo run -mod=vendor ./examples/participants', 'Терминал') +
-      note('Режим <code>-tags ci</code> предназначен для тестов без дисплея. Для запуска интерфейса уберите этот флаг. Внешние модули вашего решения нужно подготовить отдельно.') +
-      section('parts', 'Собрать приложение') +
-      block('go build -o task1.exe ./work/task1', 'Windows') +
-      block('go build -o task1 ./work/task1', 'Linux и macOS') +
-      section('next', 'Что дальше') + examplesList(['Form','Panel','BindingSource','ShowMessageBox']);
-  }
-
-  function winforms() {
-    return title('Из WinForms в Go', 'Слева привычное имя в C#, справа ближайшая операция GoForms. Нажмите имя справа, чтобы открыть сигнатуру и пример.') +
-      section('syntax', 'Свойства и обработчики') +
-      block('button := goforms.NewButton("Принять")\nbutton.SetBounds(16, 16, 160, 38)\nbutton.Click.Handle(func(sender any, e goforms.MouseEventArgs) {\n\tform.SetText(button.Text())\n})\nform.AddControl(button)') +
-      '<p>Значение свойства обычно возвращает метод без аргументов. Для записи вызовите метод с префиксом <code>Set</code>. События принимают типизированную функцию. Если нужна отписка, сохраните функцию, которую возвращает ' + link('Event.Subscribe', 'Subscribe') + '.</p>' +
-      section('map', 'Соответствия') +
-      '<table class="ref-table"><thead><tr><th>WinForms</th><th>GoForms</th></tr></thead><tbody>' +
-      equivalents.map(([name, href, desc]) =>
-        '<tr><td><code>' + esc(name) + '</code></td><td>' + link(href) + '<br>' + esc(desc) + '</td></tr>').join('') +
-      '</tbody></table>' + section('differences', 'Особенности GoForms') +
-      '<ul><li>Индексы строк и столбцов начинаются с нуля. В <code>grid.Cell(row, col)</code> сначала укажите строку.</li>' +
-      '<li>Внутри обработчика открывайте второе окно через ' + link('Form.ShowDialogAsync', 'ShowDialogAsync') + '. Передайте функцию, которая получит ответ. Для запрета повторных действий отключите соответствующую кнопку до ответа.</li>' +
-      '<li>Получив данные в горутине, меняйте элементы через ' + link('Form.BeginInvoke', 'form.BeginInvoke') + '.</li>' +
-      '<li>У таблиц, списков и других составных элементов ввод обрабатывают внутренние виджеты. Используйте их собственные события выбора и изменения.</li></ul>';
-  }
-
-  function gallery() {
-    let html = title('Примеры программ', 'Каждая программа компилируется отдельно. Чтобы перенести только обработчики и элементы на свою форму, выберите «Фрагмент».');
-    let i = 0;
-    for (const [group, names] of groups) {
-      const ids = Object.keys(examples).filter(id => names.includes(id.split('_')[0]) ||
-        (group === 'Диалоги и фоновые задачи' && id.startsWith('Show')));
-      if (ids.length) html += section('g' + i++, group) + examplesList(ids);
-    }
-    return html;
-  }
-
   function recipe(id) {
+    const {code, body} = examples[id];
     const name = id.split('_')[0];
     const owner = types[name] ? name : 'Package';
     const used = Object.keys(types).filter(n => n !== owner &&
-      (examples[id].body.includes('goforms.New' + n + '(') || examples[id].body.includes('goforms.' + n)));
-    const other = examplesByType[owner].filter(key => key !== id);
-    return title(examples[id].title, 'Сохраните программу в main.go и выполните в этой папке команду «go run .»', link('examples', 'Примеры программ')) +
-      links([owner, ...used].slice(0, 7)) + sample(id) +
-      section('launch','Создать из терминала') +
-      '<p>Выполните из корня GoForms. Если папка уже занята, укажите другое имя в обеих командах.</p>' +
-      block('go run ./cmd/goforms example ' + id + ' ./work/' + id + '\ngo run ./work/' + id, 'Терминал') +
-      (other.length ? section('more','Другие примеры') + examplesList(other) : '') +
-      '<p>' + link('start','Как создать проект') + '</p>';
+      (body.includes('goforms.New' + n + '(') || body.includes('goforms.' + n)));
+    return links([owner, ...used].slice(0, 7)) + block(code, 'Go', body) +
+      '<p class="subtle">' + tr(
+        'Сохраните программу в <code>main.go</code> или вставьте фрагмент между созданием <code>form</code> и вызовом <code>goforms.Run(form)</code>. Импорты есть в полной программе.',
+        'Save the program as <code>main.go</code> or insert the snippet between creating <code>form</code> and calling <code>goforms.Run(form)</code>. See the full program for imports.') +
+      ' ' + link('start', tr('Как запустить', 'How to run')) + '</p>' +
+      '<details class="cli"><summary>' + tr('Создать пример из исходников GoForms', 'Create the example from the GoForms repository') +
+      '</summary><p>' + tr('Выполните из корневой папки GoForms. Если папка уже занята, измените имя в обеих командах.',
+        'Run in the repository root. If the destination already exists, change both paths.') + '</p>' +
+      block('go run ./cmd/goforms example ' + id + ' ./work/' + id + '\ngo run ./work/' + id, tr('Терминал', 'Terminal')) + '</details>';
   }
 
-  // Distinguish the low-level input events of a leaf widget from a
-  // composite's own selection events. They are all present in Go's API.
   const composites = new Set(('CheckedListBox DataGridView DomainUpDown ListBox ListView MonthCalendar ' +
     'NumericUpDown RadioButton RichTextBox SplitContainer Splitter TabControl ToolStrip TreeView ViewContainer').split(' '));
   const selectionControls = new Set(['ListBox', 'ListView', 'TreeView', 'DataGridView']);
@@ -230,47 +157,45 @@
     const start = link(name + '.' + m.name, m.name);
     const rest = esc(m.sig.slice(m.name.length)).replace(/\b[A-Z][A-Za-z0-9_]*\b/g,
       word => valid(word) && types[word] ? link(word) : word);
-    return '<code id="m-' + esc(m.name) + '">' + start + rest + '</code>';
+    return '<code id="' + esc(name + '.' + m.name) + '">' + start + rest + '</code>';
   }
-  function handler(name, m, focus) {
+  function handler(name, m) {
     if (composites.has(name) && m.owner === 'ControlEvents' && inputEvent.test(m.name) &&
         !(name === 'DataGridView' && m.name === 'MouseUp') &&
         !(selectionControls.has(name) && /^(KeyDown|KeyUp|KeyPress|GotFocus|LostFocus)$/.test(m.name))) {
-      return '<p>Ввод обрабатывают вложенные виджеты. Проверьте собственные события этого элемента.</p>';
+      return '<p>' + tr('Ввод обрабатывают вложенные виджеты. Проверьте собственные события этого элемента.', 'Embedded widgets handle input. Check this control’s own events.') + '</p>';
     }
     const variable = variables[name] || name[0].toLowerCase() + name.slice(1);
     const pointer = m.arg.startsWith('*');
     const arg = (pointer ? '*' : '') + 'goforms.' + m.arg.replace(/^\*/, '');
     const code = variable + '.' + m.name + '.Handle(func(sender any, e ' + arg +
-      ') {\n\t' + (m.name.startsWith('PreviewKey') ? '// e.Handled = true останавливает событие' :
-      pointer ? '// e.Cancel = true отменяет действие' : '// Ваш код') + '\n})';
-    return '<details' + (focus || (name === 'Button' && m.name === 'Click') ? ' open' : '') +
-      '><summary>Обработчик ' + esc(m.name) + '</summary>' + block(code) + '</details>';
+      ') {\n\t' + (m.name.startsWith('PreviewKey') ? tr('// e.Handled = true останавливает событие', '// e.Handled = true stops the event') :
+      pointer ? tr('// e.Cancel = true отменяет действие', '// e.Cancel = true cancels the action') : tr('// Ваш код', '// Your code')) + '\n})';
+    return '<details' + ((name === 'Button' && m.name === 'Click') ? ' open' : '') +
+      '><summary>' + tr('Обработчик ', 'Handle ') + esc(m.name) + '</summary>' + block(code) + '</details>';
   }
-  function apiLine(name, items, focus) {
-    const target = items.some(m => m.name === focus);
+  function apiLine(name, items) {
     const primary = items[0];
-    const sorted = target ? items.slice().sort((a,b) => Number(b.name === focus) - Number(a.name === focus)) : items;
-    const ids = [...new Set(sorted.flatMap(m => memberExamples(name, m.name)))];
-    const sampleLinks = ids.slice(0, target ? 3 : 1)
+    const ids = [...new Set(items.flatMap(m => memberExamples(name, m.name)))];
+    const sampleLinks = ids.slice(0, 3)
       .map(id => link('recipe/' + id, examples[id].title));
     const see = sampleLinks.length ? '<p class="member-examples">' +
-      (sampleLinks.length === 1 ? 'Пример · ' : 'Примеры · ') + sampleLinks.join(' · ') + '</p>' : '';
+      (sampleLinks.length === 1 ? tr('Пример · ', 'Example · ') : tr('Примеры · ', 'Examples · ')) + sampleLinks.join(' · ') + '</p>' : '';
     const from = primary.owner === name ? '' :
-      '<p class="from">Из ' + link(primary.owner + '.' + primary.name, primary.owner) + '</p>';
-    return '<div class="api-line' + (target ? ' spot' : '') + '">' +
+      '<p class="from">' + tr('Из ', 'From ') + link(primary.owner + '.' + primary.name, primary.owner) + '</p>';
+    return '<div class="api-line">' +
       items.map(m => signature(name, m)).join('') +
       items.map(m => '<p>' + esc(m.desc) + '</p>').join('') +
-      (primary.kind === 'event' ? handler(name, primary, target) : '') + see + from + '</div>';
+      (primary.kind === 'event' ? handler(name, primary) : '') + see + from + '</div>';
   }
 
-  function memberSections(name, focus) {
+  function memberSections(name, headings) {
     const map = membersByType[name];
     const groups = [
-      ['factories', 'Создание и функции', []], ['values', 'Константы', []],
-      ['fields', 'Поля', []], ['properties','Свойства', []], ['events','События', []],
-      ['methods','Методы', []], ['common-props','Общие свойства', []],
-      ['common-events','Общие события', []], ['common-methods','Общие методы', []]
+      ['factories', tr('Создание и функции', 'Creation and functions'), []], ['values', tr('Константы', 'Constants'), []],
+      ['fields', tr('Поля', 'Fields'), []], ['properties',tr('Свойства', 'Properties'), []], ['events',tr('События', 'Events'), []],
+      ['methods',tr('Методы', 'Methods'), []], ['common-props',tr('Общие свойства', 'Shared properties'), []],
+      ['common-events',tr('Общие события', 'Shared events'), []], ['common-methods',tr('Общие методы', 'Shared methods'), []]
     ];
     const consumed = new Set();
     for (const m of map.values()) {
@@ -304,82 +229,197 @@
     let html = '';
     for (const [id, label, rows] of groups) {
       if (!rows.length) continue;
-      html += section(id, label);
+      const anchor = name + '--' + id;
+      headings.push({id: anchor, title: label});
+      html += '<h4 id="' + anchor + '">' + label + '</h4>';
       if (id === 'common-events' && composites.has(name)) {
-        html += note('У составного элемента события мыши и клавиатуры могут получать его дочерние виджеты. Для ввода используйте события самого элемента, если они доступны.');
+        html += note(tr('У составного элемента ввод могут получать дочерние виджеты. Используйте собственные события элемента, если они доступны.', 'Child widgets may receive mouse and keyboard events. Prefer control-specific events when available.'));
       }
-      html += '<div class="api-list">' + rows.map(row => apiLine(name, row, focus)).join('') + '</div>';
+      html += '<div class="api-list">' + rows.map(row => apiLine(name, row)).join('') + '</div>';
     }
     return html;
   }
 
-  function objectPage(name, focus) {
-    const page = types[name];
-    const a = page.about;
+  function objectPage(name) {
+    const {about, bases, kind, file} = types[name];
     const ids = examplesByType[name];
-    const display = fullName(name);
-    let html = title(display, a.use, esc(a.group) + '<span>/</span>' + esc(a.title));
+    const headings = [];
+    const sections = memberSections(name, headings);
+    let html = '<p>' + esc(about.use) + '</p>';
     if (name !== 'Package') {
-      html += '<p class="subtle"><code>type ' + esc(name) + (page.kind.startsWith('[') ? '' : ' ') + esc(page.kind) + '</code>';
-      if (page.bases?.length) html += ' · Включает ' + page.bases.map(n => link(n)).join(', ');
+      html += '<p class="subtle"><code>type ' + esc(name) + (kind.startsWith('[') ? '' : ' ') + esc(kind) + '</code>';
+      if (bases?.length) html += tr(' · Включает ', ' · Embeds ') + bases.map(n => link(n)).join(', ');
       html += '</p>';
     }
-    if (ids.length) {
-      html += section('examples','Примеры') + examplesList(ids);
-    }
-    const details = memberSections(name, focus);
-    const jump = headings.filter(h => h.id !== 'examples').map(h =>
-      '<a href="#s-' + h.id + '" data-jump="s-' + h.id + '">' + esc(h.title) + '</a>').join('');
-    if (jump) {
-      const at = html.indexOf('<h2');
-      const items = '<div class="jump-list">' + jump + '</div>';
-      html = at === -1 ? html + items : html.slice(0, at) + items + html.slice(at);
-    }
-    html += details;
-    if (a.see) html += section('related','См. также') + links(a.see.split(' '));
-    if (page.file) html += '<p class="subtle">Исходный файл <code>' + esc(page.file) + '</code></p>';
+    if (headings.length) html += '<div class="jump-list">' + headings.map(h => link(h.id, h.title)).join('') + '</div>';
+    if (ids.length) html += '<h4 id="' + name + '--examples">' + tr('Примеры', 'Examples') + '</h4>' + examplesList(ids);
+    html += sections;
+    if (about.see) html += '<h4>' + tr('См. также', 'See also') + '</h4>' + links(about.see.split(' '));
+    if (file) html += '<p class="subtle">' + tr('Исходный файл', 'Source file') + ' <code>' + esc(file) + '</code></p>';
     return html;
+  }
+
+  const entries = new Map();
+  function entry(id, title, caption) {
+    return '<details class="entry" id="' + esc(id) + '"><summary><b>' + esc(title) + '</b><span>' +
+      esc(caption) + '</span></summary><div class="entry-body"></div></details>';
+  }
+  function fill(row) {
+    if (row.dataset.ready) return;
+    row.querySelector('.entry-body').innerHTML = row.id.startsWith('recipe/') ? recipe(row.id.slice(7)) : objectPage(row.id);
+    row.dataset.ready = 'true';
+  }
+  function directories() {
+    let list = '', programs = '', menu = '';
+    let sequence = 0;
+    for (const [group, names] of groups) {
+      if (!names.length) continue;
+      menu += '<details><summary>' + esc(group) + '</summary>' +
+        names.map(n => link(n, fullName(n))).join('') + '</details>';
+      list += '<h3 id="api-group-' + sequence + '">' + esc(group) + '</h3>' +
+        names.map(n => entry(n, fullName(n), types[n].about.title)).join('');
+      const ids = Object.keys(examples).filter(id =>
+        names.includes(id.split('_')[0]) || (names.includes('MessageBoxButtons') && id.startsWith('Show')));
+      if (ids.length) programs += '<h3 id="recipe-group-' + sequence + '">' + esc(group) + '</h3>' +
+        ids.map(id => entry('recipe/' + id, examples[id].title, id.split('_')[0])).join('');
+      sequence++;
+    }
+    $('api-nav').innerHTML = menu;
+    $('types').innerHTML = list;
+    $('recipes').innerHTML = programs;
+    for (const row of content.querySelectorAll('details.entry')) {
+      entries.set(row.id, row);
+      row.addEventListener('toggle', () => {
+        if (row.open) fill(row);
+        scheduleUpdate();
+      });
+    }
   }
 
   function route() {
     try { return decodeURIComponent(location.hash.slice(1)) || 'home'; }
     catch { return ''; }
   }
-  function render() {
-    const path = route();
-    const [name, focus] = path.split('.');
-    headings = [];
-    sources = [];
-    closeMatches();
-    showCatalog(false);
-    let html;
-    if (!valid(path)) {
-      html = title('Раздел не найден', 'Проверьте ссылку или выберите раздел в меню.') + link('home', 'На главную');
-    } else if (path === 'home') html = home();
-    else if (path === 'start') html = start();
-    else if (path === 'examples') html = gallery();
-    else if (path === 'winforms') html = winforms();
-    else if (path.startsWith('recipe/')) html = recipe(path.slice(7));
-    else html = objectPage(name, focus);
+  const topics = [$('home'), ...chapters.map(c => $(c.href)), $('api'), $('examples')];
+  for (const chapter of topics) {
+    let n = 0;
+    for (const h of chapter.querySelectorAll('h3')) h.id ||= chapter.id + '-part-' + (++n);
+  }
+  const navLinks = new Map();
+  let activeTopic;
+  let activeOutline;
+  let frame;
+  // Width changes can reflow thousands of lines above the current chapter.
+  // Keep the text at the reading edge in view, including an open API member.
+  const header = document.querySelector('.ref-bar');
+  let reading;
+  function rememberPosition(active, top) {
+    const rect = content.getBoundingClientRect();
+    const at = document.elementFromPoint(rect.left + rect.width * .42, top);
+    const item = at?.closest('.api-line, .source, .doc-body > section > *, .entry > summary, #home > *, .directory h3');
+    const anchor = item && active.contains(item) ? item : active;
+    const pos = anchor.getBoundingClientRect();
+    reading = {anchor, width: rect.width, offset: pos.top - header.offsetHeight};
+  }
+  function restorePosition() {
+    if (!reading) return;
+    const width = content.getBoundingClientRect().width;
+    if (width === reading.width) return;
+    reading.width = width;
+    if (window.scrollY === 0 || !reading.anchor.isConnected) return;
+    const pos = reading.anchor.getBoundingClientRect();
+    window.scrollBy(0, pos.top - header.offsetHeight - reading.offset);
+  }
 
-    content.innerHTML = html;
-    outline.innerHTML = headings.length ? '<b>На этой странице</b>' + headings.map(h =>
-      '<a href="#s-' + h.id + '" data-jump="s-' + h.id + '">' + esc(h.title) + '</a>').join('') : '';
-    nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
-    const active = [...nav.querySelectorAll('a')].find(a => a.hash === '#' +
-      (path.startsWith('recipe/') ? 'examples' : name));
-    if (active) {
-      active.setAttribute('aria-current','page');
-      const group = active.closest('details');
-      if (group) group.open = true;
-      if (active.offsetTop < nav.scrollTop || active.offsetTop + active.offsetHeight > nav.scrollTop + nav.clientHeight) {
-        nav.scrollTop = Math.max(0, active.offsetTop - 140);
+  function scheduleUpdate() {
+    if (frame) return;
+    frame = requestAnimationFrame(() => { frame = null; updateTopic(); });
+  }
+  function updateTopic() {
+    restorePosition();
+    const top = header.offsetHeight + 54;
+    let active = topics[0];
+    for (const section of topics) {
+      if (section.getBoundingClientRect().top > top) break;
+      active = section;
+    }
+    if (active.classList.contains('directory')) {
+      for (const row of active.querySelectorAll('.entry[open]')) {
+        const rect = row.getBoundingClientRect();
+        if (rect.top <= top && rect.bottom > top) { active = row; break; }
       }
     }
-    const selected = focus && valid(path) ? $('m-' + focus) : null;
-    content.focus({preventScroll: true});
-    if (selected) selected.closest('.api-line').scrollIntoView({block:'center'});
-    else window.scrollTo(0,0);
+    rememberPosition(active, top);
+    if (activeTopic !== active) {
+      activeTopic = active;
+      const isExample = active.id.startsWith('recipe/');
+      const selected = navLinks.get(isExample ? 'examples' : active.id);
+      nav.querySelector('[aria-current]')?.removeAttribute('aria-current');
+      if (selected) {
+        selected.setAttribute('aria-current','location');
+        const group = selected.closest('details');
+        if (group) group.open = true;
+        if (nav.clientHeight && !nav.matches(':hover')) {
+          const rect = selected.getBoundingClientRect();
+          const rail = nav.getBoundingClientRect();
+          if (rect.top < rail.top || rect.bottom > rail.bottom) {
+            nav.scrollTop += rect.top - rail.top - nav.clientHeight / 3;
+          }
+        }
+      }
+      const h = active.querySelector('h2,summary b');
+      const local = [...active.querySelectorAll('h3[id],h4[id]')].map(n => [n.id, n.textContent]);
+      const quick = [['start', tr('Первая форма', 'First form')], ['designer-commands', tr('Горячие клавиши', 'Shortcuts')],
+        ['winforms', 'WinForms → Go'], ['api', tr('Справочник API', 'API reference')],
+        ['examples', tr('Примеры программ', 'Code examples')], ['offline', tr('Без интернета', 'Offline use')]];
+      outline.innerHTML = '<b>' + (local.length && h ? esc(h.textContent) : tr('Быстрый переход', 'Quick links')) +
+        '</b>' + (local.length ? local : quick).map(([id,title]) => link(id,title)).join('') +
+        '<hr>' + link('home', tr('↑ В начало', '↑ Back to top'));
+      if (language) language.hash = (active.id === route().split('.')[0] ? route() : active.id);
+      document.title = h ? compact(h.textContent) + ' · ' + docTitle : docTitle;
+    }
+    let current;
+    for (const a of outline.querySelectorAll('a')) {
+      const target = $(a.hash.slice(1));
+      if (target && active.contains(target) && target !== active && target.getBoundingClientRect().top <= top) current = a;
+    }
+    if (activeOutline !== current) {
+      activeOutline?.removeAttribute('aria-current');
+      activeOutline = current;
+      current?.setAttribute('aria-current', 'location');
+    }
+  }
+
+  function goToTarget() {
+    showCatalog(false);
+    closeMatches();
+    const path = route();
+    const name = path.split(/\.|--/)[0];
+    const row = entries.get(name);
+    if (row && (valid(path) || path.startsWith(name + '--'))) {
+      fill(row);
+      row.open = true;
+    }
+    const target = $(path);
+    content.querySelector('.spot')?.classList.remove('spot');
+    if (!target || (!content.contains(target) && target !== content)) {
+      notice(tr('Раздел не найден. Попробуйте поиск.', 'Topic not found. Try the search field.'));
+      return;
+    }
+    const line = target.closest('.api-line');
+    if (line) {
+      line.classList.add('spot');
+      const handler = line.querySelector('details');
+      if (handler) handler.open = true;
+    }
+    const dest = line || target;
+    const focus = dest.tagName === 'DETAILS' ? dest.querySelector('summary') : dest;
+    focus.tabIndex = focus.tabIndex < 0 ? -1 : focus.tabIndex;
+    focus.focus({preventScroll:true});
+    reading = null;
+    dest.scrollIntoView({block:'start'});
+    if (language) language.hash = path;
+    scheduleUpdate();
   }
 
   let results = [];
@@ -406,7 +446,7 @@
     matches.innerHTML = results.length ? results.map((item, index) =>
       '<a id="hit-' + index + '" tabindex="-1" aria-selected="false" role="option" href="#' + esc(item.href) + '">' +
       '<b>' + esc(item.title) + '</b><small>' + esc(item.desc) + '</small><span>' + esc(item.kind) +
-      '</span></a>').join('') : '<p>Совпадений нет. Попробуйте «таблица», «файл» или Button.Click.</p>';
+      '</span></a>').join('') : '<p>' + tr('Совпадений нет. Попробуйте «таблица», «файл» или Button.Click.', 'No results. Try “grid”, “file” or Button.Click.') + '</p>';
     matches.hidden = false;
     matches.scrollTop = 0;
     input.setAttribute('aria-expanded', 'true');
@@ -416,6 +456,7 @@
   input.addEventListener('input', openMatches);
   input.addEventListener('focus', openMatches);
   input.addEventListener('keydown', e => {
+    if (e.isComposing) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       input.value = '';
@@ -449,7 +490,7 @@
     if (!e.target.closest('#catalog, #browse')) showCatalog(false);
     const anchor = e.target.closest('a');
     if (!anchor || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (anchor.classList.contains('skip') || anchor.hasAttribute('data-jump')) {
+    if (anchor.classList.contains('skip')) {
       e.preventDefault();
       const element = $(anchor.hash.slice(1));
       element.tabIndex = -1;
@@ -461,12 +502,23 @@
       input.value = '';
       closeMatches();
     }
-    if (anchor.hash && anchor.hash.slice(1) === route()) {
+    if (anchor.getAttribute('href')?.startsWith('#') && anchor.hash.slice(1) === route()) {
       e.preventDefault();
-      render();
+      goToTarget();
     }
   });
-  window.addEventListener('hashchange', render);
-  navigation();
-  render();
+  directories();
+  for (const a of nav.querySelectorAll('a[href^="#"]')) navLinks.set(a.hash.slice(1), a);
+  window.addEventListener('hashchange', goToTarget);
+  window.addEventListener('scroll', scheduleUpdate, {passive: true});
+  window.addEventListener('resize', scheduleUpdate);
+  if (location.hash) {
+    goToTarget();
+    // Browsers can restore the old pixel offset after executing deferred
+    // scripts on reload. Re-align explicit deep links after that restore.
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted && location.hash) requestAnimationFrame(goToTarget);
+    }, {once: true});
+  }
+  scheduleUpdate();
 })();

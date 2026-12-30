@@ -53,6 +53,11 @@ jobs:
             exit 1
           fi
 
+      - name: Bundle the complete offline documentation
+        run: |
+          go run ./internal/cmd/gendocs -lang ru -bundle GoForms-ru.html
+          go run ./internal/cmd/gendocs -lang en -bundle GoForms-en.html
+
       # The gh CLI rather than a third-party action on a floating tag: the
       # designer's release broke on exactly that, twice, with nothing in the
       # repository having changed.
@@ -74,5 +79,5 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "::notice::release $GITHUB_REF_NAME already exists - keeping it."
           else
-            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
+            gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md GoForms-ru.html GoForms-en.html
           fi

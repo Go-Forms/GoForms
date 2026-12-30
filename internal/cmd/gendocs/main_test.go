@@ -35,6 +35,23 @@ func TestPublishedReference(t *testing.T) {
 	}
 }
 
+func TestEnglishReference(t *testing.T) {
+	index, root := loadIndex(t)
+	if err := index.english(); err != nil {
+		t.Fatal(err)
+	}
+	if err := index.indexExamples(root); err != nil {
+		t.Fatal(err)
+	}
+	data, err := encode(index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = checkFile(filepath.Join(root, englishDestination), data); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestReferenceLinks(t *testing.T) {
 	index, _ := loadIndex(t)
 	used := make(map[string]bool)
@@ -108,9 +125,31 @@ func TestStandaloneReferenceIncludesAssetsAndPlainFallback(t *testing.T) {
 		strings.Contains(page, "../assets/") || strings.Contains(page, "href=\"guide.html\"") || strings.Contains(page, "<script defer src=") {
 		t.Fatal("broken script boundary or external asset")
 	}
-	for _, s := range []string{"<style>", "data:image/svg+xml;base64,", "<noscript><h1>", "Button.Click", "window.GoFormsAPI", "function createReference", "&lt;/script&gt;"} {
+	for _, s := range []string{"<style>", "data:image/svg+xml;base64,", "<noscript><p>", "data:image/jpeg;base64,", "data:image/png;base64,", `id="designer-basics"`, `id="binding"`, "Button.Click", "window.GoFormsAPI", "function createReference", "&lt;/script&gt;"} {
 		if !strings.Contains(page, s) {
 			t.Errorf("standalone page missing %q", s)
+		}
+	}
+}
+
+func TestEnglishStandaloneReference(t *testing.T) {
+	index, root := loadIndex(t)
+	if err := index.english(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := standalone(root, index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(data)
+	for _, s := range []string{`lang="en"`, `id="recipe/Form"`, "Press Ctrl+F", "data:image/jpeg;base64,", "GoForms documentation"} {
+		if !strings.Contains(page, s) {
+			t.Errorf("offline page missing %s", s)
+		}
+	}
+	for _, s := range []string{`src="assets/`, `src="../`, `href="ru/reference.html"`, `<script defer src=`, `href="index.html"`} {
+		if strings.Contains(page, s) {
+			t.Errorf("external dependency %s", s)
 		}
 	}
 }

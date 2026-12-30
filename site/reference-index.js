@@ -1,7 +1,11 @@
 // The index also runs from file://. It never needs a server or a network request.
-function createReference(api) {
+function createReference(api, chapters) {
   'use strict';
+  chapters ??= [];
   const { types, examples } = api;
+  const en = api.language === 'en';
+  const tr = (ru, english) => en ? english : ru;
+  const chapterIds = new Set(chapters.map(c => c.href));
   const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
   const related = {
     Application: 'Form', Package: 'Form ShowMessageBox ShowInputBox Theme',
@@ -30,9 +34,13 @@ function createReference(api) {
   const examplesByType = {};
   const membersByType = {};
   const groups = new Map([
-    ['Начало работы', []], ['Текст и ввод', []], ['Списки и таблицы', []],
-    ['Контейнеры и расположение', []], ['Диалоги и фоновые задачи', []],
-    ['Меню и оформление', []], ['Аргументы событий', []]
+    [tr('Начало работы', 'Getting started'), []],
+    [tr('Текст и ввод', 'Text and input'), []],
+    [tr('Списки и таблицы', 'Lists and tables'), []],
+    [tr('Контейнеры и расположение', 'Containers and layout'), []],
+    [tr('Диалоги и фоновые задачи', 'Dialogs and background tasks'), []],
+    [tr('Меню и оформление', 'Menus and appearance'), []],
+    [tr('Аргументы событий', 'Event arguments'), []]
   ]);
   // Only embedded fields and methods are promoted. Constructors, package
   // functions and constants are never methods on an embedded receiver.
@@ -69,44 +77,44 @@ function createReference(api) {
 
   // The left column is a search alias, not a promise of .NET compatibility.
   const equivalents = [
-    ['Application.Run', 'Package.Run', 'Запустить приложение'],
-    ['Controls.Add', 'Form.AddControl', 'Добавить элемент на форму'],
-    ['Controls.AddRange', 'Form.AddControls', 'Добавить несколько элементов'],
-    ['Controls.Remove', 'Form.RemoveControl', 'Убрать элемент с формы'],
-    ['Location, Size', 'ControlBase.SetBounds', 'Задать положение и размер'],
-    ['AnchorStyles', 'ControlBase.SetAnchor', 'Привязать к краям родителя'],
-    ['DockStyle.Fill', 'ControlBase.SetDock', 'Занять свободное место'],
-    ['TextBox.Text', 'TextBox.SetText', 'Изменить текст поля'],
-    ['Button.Click', 'Button.Click', 'Добавить обработчик нажатия'],
-    ['Form.AcceptButton', 'Form.SetAcceptButton', 'Назначить действие по Enter'],
-    ['Form.CancelButton', 'Form.SetCancelButton', 'Назначить действие по Esc'],
-    ['Form.KeyPreview', 'Form.SetKeyPreview', 'Обработать клавишу сначала на форме'],
-    ['Form.FormClosing', 'Form.Closing', 'Отменить закрытие окна'],
-    ['Form.ShowDialog', 'Form.ShowDialogAsync', 'Получить результат из другой формы'],
-    ['MessageBox.Show', 'Package.ShowMessageBox', 'Подтвердить действие'],
-    ['Control.BeginInvoke', 'Form.BeginInvoke', 'Вернуть результат в UI'],
-    ['ComboBox.Items.Add', 'ComboBox.AddItem', 'Добавить вариант'],
-    ['ComboBox.Items.AddRange', 'ComboBox.AddItems', 'Заполнить список вариантов'],
-    ['ListBox.Items.Add', 'ListBox.AddItem', 'Добавить строку в список'],
-    ['ListBox.Items.AddRange', 'ListBox.AddItems', 'Добавить сразу несколько строк'],
-    ['ListBox.Items.RemoveAt', 'ListBox.RemoveAt', 'Удалить по индексу'],
-    ['ListBox.Items.Clear', 'ListBox.Clear', 'Очистить список'],
-    ['TreeView.Nodes.Add', 'TreeView.AddNode', 'Добавить один узел'],
-    ['TreeView.Nodes.AddRange', 'TreeView.AddNodes', 'Добавить несколько дочерних узлов'],
-    ['TreeView.Nodes.Remove', 'TreeView.RemoveNode', 'Удалить ветку с потомками'],
-    ['TreeView.Nodes.Clear', 'TreeView.Clear', 'Очистить дерево'],
-    ['DataGridView.Rows.Add', 'DataGridView.AddRow', 'Добавить строку'],
-    ['DataGridView.Rows.AddRange', 'DataGridView.AddRows', 'Добавить строки пакетом'],
-    ['DataGridView.Rows.Clear', 'DataGridView.Clear', 'Очистить таблицу'],
-    ['DataGridView.Columns.Add', 'DataGridView.AddColumn', 'Добавить столбец'],
-    ['DataGridView.DataSource', 'DataGridView.SetDataSource', 'Привязать строки к модели'],
-    ['DataGridView.CurrentCell', 'DataGridView.SelectCell', 'Выбрать ячейку'],
-    ['DataBindings.Add', 'BindingSource.Bind', 'Связать поле и запись'],
-    ['BindingSource.ResetBindings', 'BindingSource.ResetBindings', 'Перечитать данные модели'],
-    ['ListBox.Items', 'ListBox.SetItems', 'Заменить содержимое списка'],
-    ['ComboBox.Items', 'ComboBox.SetItems', 'Обновить варианты выбора'],
-    ['TabPages.Add', 'TabControl.AddTab', 'Добавить вкладку'],
-    ['Timer.Tick', 'Timer.Tick', 'Выполнять действие по таймеру']
+    ['Application.Run', 'Package.Run', tr('Запустить приложение', 'Run the application')],
+    ['Controls.Add', 'Form.AddControl', tr('Добавить элемент на форму', 'Add a control to the form')],
+    ['Controls.AddRange', 'Form.AddControls', tr('Добавить несколько элементов', 'Add several controls')],
+    ['Controls.Remove', 'Form.RemoveControl', tr('Убрать элемент с формы', 'Remove a control')],
+    ['Location, Size', 'ControlBase.SetBounds', tr('Задать положение и размер', 'Set position and size')],
+    ['AnchorStyles', 'ControlBase.SetAnchor', tr('Привязать к краям родителя', 'Anchor to the edges of a parent')],
+    ['DockStyle.Fill', 'ControlBase.SetDock', tr('Занять свободное место', 'Fill the available area')],
+    ['TextBox.Text', 'TextBox.SetText', tr('Изменить текст поля', 'Change the input text')],
+    ['Button.Click', 'Button.Click', tr('Добавить обработчик нажатия', 'Handle a button click')],
+    ['Form.AcceptButton', 'Form.SetAcceptButton', tr('Назначить действие по Enter', 'Assign the Enter action')],
+    ['Form.CancelButton', 'Form.SetCancelButton', tr('Назначить действие по Esc', 'Assign the Escape action')],
+    ['Form.KeyPreview', 'Form.SetKeyPreview', tr('Обработать клавишу сначала на форме', 'Preview a key on the form')],
+    ['Form.FormClosing', 'Form.Closing', tr('Отменить закрытие окна', 'Cancel closing a window')],
+    ['Form.ShowDialog', 'Form.ShowDialogAsync', tr('Получить результат из другой формы', 'Get a response from a dialog')],
+    ['MessageBox.Show', 'Package.ShowMessageBox', tr('Подтвердить действие', 'Confirm an action')],
+    ['Control.BeginInvoke', 'Form.BeginInvoke', tr('Вернуть результат в UI', 'Return a result to the UI')],
+    ['ComboBox.Items.Add', 'ComboBox.AddItem', tr('Добавить вариант', 'Add a choice')],
+    ['ComboBox.Items.AddRange', 'ComboBox.AddItems', tr('Заполнить список вариантов', 'Add multiple choices')],
+    ['ListBox.Items.Add', 'ListBox.AddItem', tr('Добавить строку в список', 'Add an item to a list')],
+    ['ListBox.Items.AddRange', 'ListBox.AddItems', tr('Добавить сразу несколько строк', 'Add multiple items to a list')],
+    ['ListBox.Items.RemoveAt', 'ListBox.RemoveAt', tr('Удалить по индексу', 'Remove an item by index')],
+    ['ListBox.Items.Clear', 'ListBox.Clear', tr('Очистить список', 'Clear the list')],
+    ['TreeView.Nodes.Add', 'TreeView.AddNode', tr('Добавить один узел', 'Add a tree node')],
+    ['TreeView.Nodes.AddRange', 'TreeView.AddNodes', tr('Добавить несколько дочерних узлов', 'Add several child nodes')],
+    ['TreeView.Nodes.Remove', 'TreeView.RemoveNode', tr('Удалить ветку с потомками', 'Remove a branch and its children')],
+    ['TreeView.Nodes.Clear', 'TreeView.Clear', tr('Очистить дерево', 'Clear the tree')],
+    ['DataGridView.Rows.Add', 'DataGridView.AddRow', tr('Добавить строку', 'Add a row')],
+    ['DataGridView.Rows.AddRange', 'DataGridView.AddRows', tr('Добавить строки пакетом', 'Add rows in a batch')],
+    ['DataGridView.Rows.Clear', 'DataGridView.Clear', tr('Очистить таблицу', 'Clear the grid')],
+    ['DataGridView.Columns.Add', 'DataGridView.AddColumn', tr('Добавить столбец', 'Add a column')],
+    ['DataGridView.DataSource', 'DataGridView.SetDataSource', tr('Привязать строки к модели', 'Bind rows to a model')],
+    ['DataGridView.CurrentCell', 'DataGridView.SelectCell', tr('Выбрать ячейку', 'Select a cell')],
+    ['DataBindings.Add', 'BindingSource.Bind', tr('Связать поле и запись', 'Bind a field to a record')],
+    ['BindingSource.ResetBindings', 'BindingSource.ResetBindings', tr('Перечитать данные модели', 'Refresh the view from the model')],
+    ['ListBox.Items', 'ListBox.SetItems', tr('Заменить содержимое списка', 'Replace the list contents')],
+    ['ComboBox.Items', 'ComboBox.SetItems', tr('Обновить варианты выбора', 'Refresh the options')],
+    ['TabPages.Add', 'TabControl.AddTab', tr('Добавить вкладку', 'Add a tab page')],
+    ['Timer.Tick', 'Timer.Tick', tr('Выполнять действие по таймеру', 'Run an action on a timer')]
   ];
 
   const normalized = value => value.toLowerCase().replace(/ё/g, 'е')
@@ -135,13 +143,16 @@ function createReference(api) {
     OpenFileDialog: 'читать открыть файл загрузить текст',
     SaveFileDialog: 'сохранить файл записать текст'
   };
-  const labels = {
+  const labels = en ? {
+    event: 'Event', field: 'Field', method: 'Method', factory: 'Function',
+    function: 'Function', const: 'Constant', var: 'Variable'
+  } : {
     event: 'Событие', field: 'Поле', method: 'Метод', factory: 'Функция',
     function: 'Функция', const: 'Константа', var: 'Переменная'
   };
   for (const name of names) {
     const { about: a } = types[name];
-    record(name, name, a.title, name === 'Package' ? 'Пакет' : 'Тип',
+    record(name, name, a.title, name === 'Package' ? tr('Пакет', 'Package') : tr('Тип', 'Type'),
       [a.keywords, a.use].join(' '), [a.title], 6);
     for (const m of types[name].members || []) {
       const qualified = name + '.' + m.name;
@@ -150,10 +161,28 @@ function createReference(api) {
   }
   for (const id of ids) {
     const ex = examples[id];
-    record('recipe/' + id, ex.title, id.split('_')[0], 'Пример', ex.body, [keywords[id] || ''], 2);
+    record('recipe/' + id, ex.title, id.split('_')[0], tr('Пример', 'Example'), ex.body, [keywords[id] || ''], 2);
   }
   for (const [alias, href, task] of equivalents) {
     record(href, href, task, 'WinForms', '', [alias, alias.replace(/^DataGridView\./, ''), task], 4);
+  }
+  // Chapter titles participate in the same ranking as Go symbols.
+  // Search their text as a fallback, keeping exact member hits first.
+  const tasks = {
+    start: ['как создать форму', 'первый проект', 'быстрый старт', 'quick start', 'first form', 'hello world'],
+    offline: ['без сети', 'офлайн', 'работа без интернета', 'offline', 'vendor'],
+    install: ['настройка установки', 'поставить библиотеку', 'install GoForms', 'requirements', 'mingw'],
+    participants: ['CSV', 'участники соревнования', 'contest participants', 'фильтр CSV'],
+    modal: ['открыть вторую форму', 'как открыть вторую форму', 'open a second form', 'modal dialog'],
+    'designer-basics': ['установить конструктор', 'дизайнер VS Code', 'visual designer', 'install designer'],
+    'designer-commands': ['горячие клавиши', 'keyboard shortcuts', 'hotkeys'],
+    'designer-theme': ['тёмная тема', 'тема приложения', 'theme editor'],
+    'csharp-map': ['C#', 'перейти с WinForms', 'migrate from WinForms'],
+    'ui-thread': ['поток интерфейса', 'UI thread', 'фоновая задача'],
+    overview: ['таблицы DataGridView', 'руководство DataGridView', 'grid tutorial']
+  };
+  for (const {href, title, group, text} of chapters) {
+    record(href, title, group, tr('Глава', 'Guide'), text, tasks[href] || [], 3);
   }
   // Score exact matches first. Do not copy every inherited member into
   // the general index; resolve Button.Click and similar queries on demand.
@@ -192,10 +221,10 @@ function createReference(api) {
   }
 
   function valid(href) {
-    if (['home', 'examples', 'winforms', 'start'].includes(href)) return true;
+    if (chapterIds.has(href) || ['home', 'api', 'examples', 'winforms', 'start'].includes(href)) return true;
     if (href.startsWith('recipe/')) return has(examples, href.slice(7));
     const [name, member, ...tail] = href.split('.');
-    return has(types, name) && !tail.length && (!member || membersByType[name].has(member));
+    return has(types, name) && !tail.length && (member === undefined || membersByType[name].has(member));
   }
   return { examplesByType, membersByType, memberExamples, groups, equivalents, search, valid };
 }

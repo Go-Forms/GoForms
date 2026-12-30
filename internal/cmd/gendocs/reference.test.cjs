@@ -77,6 +77,65 @@ test('member examples use the actual receiver and link to runnable programs', ()
   assert.ok(!index.memberExamples('DataGridView','AddRows').includes('ListView_batch'));
 });
 
+function readChapters(file) {
+  const page = fs.readFileSync(path.join(site, file), 'utf8');
+  return Array.from(page.matchAll(/<section id="([^"]+)" data-group="([^"]+)">([\s\S]*?)<\/section>/g),
+    ([,href,group,body]) => ({href, group, title: body.match(/<h2>(.*?)<\/h2>/)[1], text: body.replace(/<[^>]+>/g, ' ')}));
+}
+
+test('one continuous guide per language, with working legacy links', () => {
+  const ru = readChapters('ru/reference.html').map(c => c.href);
+  const en = readChapters('reference.html').map(c => c.href);
+  assert.deepEqual(en, ru);
+  assert.equal(new Set(ru).size, ru.length);
+  for (const id of ['start', 'install', 'designer-basics', 'designer-theme', 'binding', 'rows', 'example', 'traps', 'winforms', 'offline']) {
+    assert.ok(ru.includes(id), id);
+  }
+  for (const folder of ['ru', '.']) {
+    for (const name of ['guide.html', 'datagridview.html']) {
+      const shortcut = fs.readFileSync(path.join(site, folder, name), 'utf8');
+      assert.match(shortcut, /location\.replace\('reference\.html' \+ location\.search \+ \(location\.hash/);
+      assert.doesNotMatch(shortcut, /<section/);
+    }
+    for (const name of [folder === 'ru' ? '../index.html' : 'en/index.html', 'reference.html']) {
+      const html = fs.readFileSync(path.join(site, folder, name), 'utf8');
+      assert.doesNotMatch(html, /href="(?:\.\.\/)?(?:guide|datagridview)\.html/);
+      const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
+      assert.equal(new Set(ids).size, ids.length, 'duplicate id in ' + name);
+    }
+  }
+});
+
+test('one search box for chapters, programs, events and WinForms names in both languages', () => {
+  const enScope = vm.createContext({window: {}});
+  vm.runInContext(fs.readFileSync(path.join(site, 'api-en.js'), 'utf8'), enScope);
+  const english = enScope.window.GoFormsAPI;
+  assert.equal(english.language, 'en');
+  assert.deepEqual(Object.keys(english.types), Object.keys(api.types));
+  assert.deepEqual(Object.keys(english.examples), Object.keys(api.examples));
+  for (const [name, type] of Object.entries(english.types)) {
+    assert.deepEqual(Array.from(type.members || [], m => m.sig), Array.from(api.types[name].members || [], m => m.sig));
+    assert.doesNotMatch([type.about.title,type.about.use,...(type.members||[]).map(m => m.desc)].join(' '), /\p{Script=Cyrillic}/u);
+  }
+  for (const [data, file, queries] of [
+    [api, 'ru/reference.html', {'как открыть вторую форму':'modal', 'горячие клавиши':'designer-commands', 'работа без интернета':'offline', 'таблица':'DataGridView', 'CSV':'participants'}],
+    [english, 'reference.html', {'open a second form':'modal', 'keyboard shortcuts':'designer-commands', 'quick start':'start', 'data binding':'BindingSource', 'CSV':'participants'}]
+  ]) {
+    const lookup = scope.createReference(data, readChapters(file));
+    for (const [q, href] of Object.entries({...queries, 'Rows.AddRange':'DataGridView.AddRows', 'Button.Click':'Button.Click'})) {
+      const results = lookup.search(q);
+      assert.equal(results[0]?.href, href, q);
+      assert.ok(results.every(item => lookup.valid(item.href)));
+    }
+    const reachable = [...lookup.groups.values()].flat();
+    assert.equal(new Set(reachable).size, Object.keys(api.types).length);
+    for (const id of Object.keys(data.examples)) {
+      assert.ok(reachable.includes(id.split('_')[0]) || id.startsWith('Show'), id);
+    }
+    assert.ok(!lookup.valid('Button.'));
+  }
+});
+
 test('offline links, section anchors and CLI examples resolve in the checkout', t => {
   const root = path.dirname(site);
   const pages = new Map();
@@ -124,7 +183,7 @@ test('offline links, section anchors and CLI examples resolve in the checkout', 
       if (anchor && pages.has(target)) {
         const id = decodeURIComponent(anchor);
         assert.ok(pages.get(target).ids.has(id) ||
-          (target === path.join(site, 'ru', 'reference.html') && index.valid(id)), context);
+          (path.basename(target) === 'reference.html' && index.valid(id)), context);
       }
       links++;
     }

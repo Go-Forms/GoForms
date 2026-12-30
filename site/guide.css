@@ -1,72 +1,13 @@
-/* Layout and components specific to the guide. The palette, typography and
-   theme switching all come from style.css, which this loads after. */
-
-.doc-shell {
-  display: grid;
-  grid-template-columns: 250px minmax(0, 1fr);
-  gap: 3rem;
-  align-items: start;
-  padding: 2.5rem 0 5rem;
-}
-
-/* ---- Sidebar --------------------------------------------------------- */
-
-.doc-nav {
-  position: sticky;
-  top: 76px;
-  max-height: calc(100vh - 100px);
-  overflow-y: auto;
-  font-size: .9rem;
-  padding-right: .5rem;
-}
-.doc-nav strong {
-  display: block;
-  font-size: .74rem;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-  color: var(--ink-faint);
-  margin: 1.5rem 0 .5rem;
-}
-.doc-nav strong:first-child { margin-top: 0; }
-.doc-nav a {
-  display: block;
-  padding: .25rem .6rem;
-  margin-left: -.6rem;
-  border-radius: 7px;
-  color: var(--ink-soft);
-  text-decoration: none;
-  line-height: 1.45;
-}
-.doc-nav a:hover { background: var(--bg-sunken); color: var(--ink); }
-.doc-nav a.current { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-
 /* ---- Body ------------------------------------------------------------ */
 
 .doc-body { min-width: 0; }
-.doc-body > section { padding: 0 0 3rem; border: none; }
-.doc-body > section + section { border-top: 1px solid var(--line); padding-top: 3rem; }
 
-.doc-body h1 {
-  font-size: clamp(2rem, 4vw, 2.6rem);
-  margin: 0 0 .6rem;
-}
-.doc-body h2 {
-  font-size: 1.55rem;
-  letter-spacing: -.02em;
-  margin: 0 0 1rem;
-  scroll-margin-top: 80px;
-}
-.doc-body h3 {
-  font-size: 1.1rem;
-  margin: 2rem 0 .6rem;
-  scroll-margin-top: 80px;
-}
 .doc-body h4 {
   font-size: .95rem;
   margin: 1.5rem 0 .5rem;
   color: var(--ink-soft);
 }
-.doc-body p, .doc-body li { max-width: var(--measure); }
+.doc-body p, .doc-body li { max-width: 80ch; }
 .doc-body p { margin: 0 0 1rem; }
 .doc-body ul, .doc-body ol { margin: 0 0 1rem; padding-left: 1.3rem; }
 .doc-body li { margin-bottom: .4rem; }
@@ -91,7 +32,7 @@
    before the columns get too narrow to read the code in. */
 .compare {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
   gap: 1rem;
   margin-bottom: 1.4rem;
 }
@@ -105,7 +46,7 @@
   border-radius: 0 var(--radius) var(--radius) 0;
   padding: 1rem 1.2rem;
   margin: 0 0 1.4rem;
-  max-width: var(--measure);
+  max-width: 80ch;
 }
 .note p:last-child { margin-bottom: 0; }
 .note .note-title {
@@ -119,7 +60,6 @@
 }
 .note.warn { border-left-color: #d97706; }
 .note.warn .note-title { color: #b45309; }
-:root:not([data-theme="light"]) .note.warn .note-title,
 :root[data-theme="dark"] .note.warn .note-title { color: #fbbf24; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .note.warn .note-title { color: #fbbf24; }
@@ -162,22 +102,6 @@ kbd {
   font-size: .84em;
   line-height: 1.5;
   white-space: nowrap;
-}
-
-/* ---- Mobile ---------------------------------------------------------- */
-
-@media (max-width: 900px) {
-  .doc-shell { grid-template-columns: 1fr; gap: 1.5rem; }
-  .doc-nav {
-    position: static;
-    max-height: none;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 1rem;
-    columns: 2;
-    column-gap: 1.5rem;
-  }
-  .doc-nav strong { break-after: avoid; }
-  .doc-nav a { break-inside: avoid; }
 }
 
 /* ---- Screenshots ----------------------------------------------------- */

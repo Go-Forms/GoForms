@@ -6,10 +6,9 @@
 
 <p align="center">
   A Windows Forms-style GUI framework for Go.<br>
-  <a href="https://go-forms.github.io/GoForms/">Website</a> ·
-  <a href="https://go-forms.github.io/GoForms/guide.html">Guide</a> ·
-  <a href="docs/ru/README.md">По-русски</a> ·
-  <a href="docs/README.md">Reference</a> ·
+  <a href="https://go-forms.github.io/GoForms/en/">Website</a> ·
+  <a href="https://go-forms.github.io/GoForms/reference.html">Documentation</a> ·
+  <a href="https://go-forms.github.io/GoForms/ru/reference.html">Документация на русском</a> ·
   <a href="https://github.com/Go-Forms/GoFormsDesigner">Designer</a> ·
   <a href="https://github.com/Go-Forms/GoFormsShowcase">Showcase</a>
 </p>
@@ -28,8 +27,9 @@ to resizing. [Fyne](https://fyne.io) provides the window, rendering and input.
 [Приложение «Участники»](examples/participants/README.md) ·
 [Замеры производительности](docs/performance.md)
 
-Open **`site/ru/reference.html`** in a browser from your local checkout.
-Search the Russian API reference with `Ctrl+K` or `/`. Try `Button.Click`,
+Read the guide, designer instructions, examples and API on one page.
+Open **`site/reference.html`** or **`site/ru/reference.html`** in a browser from your local checkout.
+Search with `Ctrl+K` or `/`. Try `Button.Click`,
 `Rows.AddRange` or `привязка`. Every example can be copied as a complete Go
 program or a fragment for an existing form. No web server or network is needed.
 

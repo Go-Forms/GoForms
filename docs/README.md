@@ -4,7 +4,7 @@ A Windows Forms-style UI library for Go, with a separate visual designer for VS 
 
 **[Начать на русском](ru/README.md)** · **[Пример с таблицей и CSV](../examples/participants/README.md)**
 
-Open `site/ru/reference.html` from the local checkout for offline API search,
+Open `site/reference.html` (English) or `site/ru/reference.html` (Russian) for offline API search,
 WinForms equivalents, handlers and runnable examples. Use `Ctrl+K` or `/` to search.
 Try `go run ./examples/hello` and `go run ./examples/participants` from the
 repository root. To work in a new directory within the same module, run
@@ -23,10 +23,7 @@ not write Fyne code to use it.
 
 ## Contents
 
-For the narrative version — moving between forms, modal and custom dialogs,
-swapping views inside one window, the UI-thread rule, and every designer
-command — see **[the guide](https://go-forms.github.io/GoForms/guide.html)**.
-The documents below are the per-topic reference.
+The [documentation](https://go-forms.github.io/GoForms/reference.html) combines the guide, designer, grid tutorials, examples and API reference on one page. Download [GoForms-en.html](https://github.com/Go-Forms/GoForms/releases/download/v0.5.0/GoForms-en.html) for offline use.
 
 | Document | What is in it |
 |---|---|

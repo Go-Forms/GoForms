@@ -1,5 +1,7 @@
 # GoForms для тех, кто знает WinForms
 
+**[Вся документация и API](https://go-forms.github.io/GoForms/ru/reference.html)** · [Скачать один HTML-файл](https://github.com/Go-Forms/GoForms/releases/download/v0.5.0/GoForms-ru.html)
+
 **[Готовое приложение с таблицей и CSV](../../examples/participants/README.md)** ·
 [Замеры скорости](../performance.md) · [Что изменилось после v0.4.0](../architecture.md) ·
 [Визуальный редактор](../designer.md)

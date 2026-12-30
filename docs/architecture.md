@@ -91,9 +91,9 @@ func NewSaveButton(save func()) *SaveButton {
 1. Добавьте публичный API с комментариями Go и тестами. Запустите `go run ./internal/cmd/gendocs -inventory`, чтобы увидеть недостающие описания.
 2. Обновите [карточки](../internal/cmd/gendocs/catalog.go) и [описания операций](../internal/cmd/gendocs/descriptions.go). Для разных смыслов одного метода используйте ключ `Type.Method`.
 3. Добавьте пример в корневой `example_*_test.go` пакета `goforms_test`. Возьмите за образец [пример формы](../example_form_test.go). Первыми должны идти `NewApplication` и `form := goforms.NewForm(...)`, последним — `goforms.Run(form)`. Внутренний блок станет фрагментом.
-4. Внесите поисковые имена и связи в [индекс](../site/reference-index.js). Выполните `go generate .` в корне. Сохраните изменения `site/api-data.js` вместе с исходниками.
+4. Внесите поисковые имена и связи в [индекс](../site/reference-index.js). Выполните `go generate .` в корне. Сохраните изменения `site/api-data.js` и `site/api-en.js` вместе с исходниками.
 5. Проверьте поиск, переходы по ссылкам, копирование и работу с клавиатуры в [локальной справке](../site/ru/reference.html). Команда `go run ./cmd/goforms examples` читает тот же набор программ.
-6. Для отдельного файла без внешних ресурсов выполните `go run ./internal/cmd/gendocs -bundle GoForms-reference.html`. В нём есть резервное представление, по которому можно искать через Ctrl+F при выключенном JavaScript.
+6. Для отдельного файла без внешних ресурсов выполните `go run ./internal/cmd/gendocs -bundle GoForms-reference.html`. Добавьте `-lang en` для английской версии. Текст и примеры для неё задаёт `internal/cmd/gendocs/english.go`, описания методов берутся из комментариев Go. В файле есть резервное представление, по которому можно искать через Ctrl+F при выключенном JavaScript.
 
 ## Проверки перед выпуском
 

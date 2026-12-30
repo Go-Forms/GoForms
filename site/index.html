@@ -1,379 +1,125 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoForms — a WinForms-style GUI framework for Go</title>
-<meta name="description" content="GoForms is a Windows Forms-style GUI framework for Go: absolute layout, docking and anchoring, multicast events, and a VS Code designer that edits Go source directly.">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="alternate" hreflang="en" href="https://go-forms.github.io/GoForms/">
-<link rel="alternate" hreflang="ru" href="https://go-forms.github.io/GoForms/ru/">
-<link rel="alternate" hreflang="x-default" href="https://go-forms.github.io/GoForms/">
-<link rel="stylesheet" href="style.css">
-<meta property="og:title" content="GoForms — a WinForms-style GUI framework for Go">
-<meta property="og:description" content="Absolute layout, docking and anchoring, multicast events, and a VS Code designer that edits Go source directly.">
-<meta property="og:type" content="website">
-<meta property="og:image" content="assets/layout-design.png">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoForms — приложения на Go в стиле WinForms</title>
+  <meta name="description" content="Соберите форму в VS Code, настройте свойства и добавьте обработчики на Go. Примеры, документация и справочник API для GoForms.">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="alternate" hreflang="en" href="https://go-forms.github.io/GoForms/en/">
+  <link rel="alternate" hreflang="ru" href="https://go-forms.github.io/GoForms/">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="home.css">
+  <meta property="og:title" content="GoForms — приложения на Go в стиле WinForms">
+  <meta property="og:description" content="Соберите форму в VS Code, настройте свойства и добавьте обработчики на Go. Примеры, документация и справочник API для GoForms.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://go-forms.github.io/GoForms/assets/designer-ru.jpg">
+  <script defer src="home.js"></script>
 </head>
-<body>
-
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="#top">
-      <img src="assets/logo.svg" alt="">
-      <span>GoForms</span>
-    </a>
-    <nav>
-      <a href="#code">Code</a>
-      <a href="datagridview.html">DataGridView</a>
-      <a href="#designer">Designer</a>
-      <a href="#controls">Controls</a>
-      <a href="#install">Install</a>
-      <a href="guide.html">Guide</a>
-      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
-      <a href="https://github.com/Go-Forms">GitHub</a>
+<body id="top">
+<header>
+  <div class="wrap mast">
+    <a class="brand" href="#top"><img src="assets/logo.svg" height="38" width="38" alt="">GoForms</a>
+    <nav aria-label="Верхнее меню">
+      <a class="docs" href="ru/reference.html">Документация</a>
+      <a class="repo" href="https://github.com/Go-Forms/GoForms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.8 20.8c-5.2 1.6-5.2-2.7-7.3-3.2m14.1 5.2v-3.9a3.3 3.3 0 0 0-1-2.5c3.3-.4 6.7-1.6 6.7-7.2 0-1.6-.6-3-1.6-4.1a5.4 5.4 0 0 0 0-4s-1.3-.4-4.4 1.6a15 15 0 0 0-7.6 0C4.8.7 3.3 1.1 3.3 1.1a5.5 5.5 0 0 0 0 4c-.9 1.1-1.4 2.5-1.4 4.1 0 5.5 3.3 6.8 6.7 7.2a3.3 3.3 0 0 0-.9 2.5v3.9"/></svg>GitHub</a>
+      <a class="lang" href="en/index.html" lang="en" hreflang="en" title="English">EN</a>
+      <button id="theme" type="button" aria-label="Сменить тему">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
+      </button>
     </nav>
-    <div class="lang-switch">
-      <a href="index.html" aria-current="true" hreflang="en">EN</a>
-      <a href="ru/index.html" hreflang="ru">RU</a>
-    </div>
   </div>
 </header>
 
-<main id="top">
-
-<section class="intro">
-  <div class="wrap">
-    <h1>GoForms</h1>
-    <p class="lead">
-      A GUI framework for Go that follows <code translate="no">System.Windows.Forms</code>:
-      controls placed at <code translate="no">X, Y, Width, Height</code>, docking and
-      anchoring, multicast events with the <code translate="no">(sender, e)</code>
-      signature, and forms split into a generated half and a hand-written half.
-    </p>
-    <p>
-      Rendering, windowing and input come from <a href="https://fyne.io">Fyne</a>, so
-      it draws with the GPU on Windows, Linux and macOS, and also builds for
-      WebAssembly and Android. Everything above that line — the control catalogue,
-      the layout rules, the event model — is the WinForms API, named after the types
-      it stands in for.
-    </p>
-    <p>
-      The designer is a VS Code extension. It reads and writes the same Go file you
-      would write by hand: no <code translate="no">.resx</code>, no generated resource
-      blob, nothing that only a tool can open.
-    </p>
-
-    <figure class="shot">
-      <img src="assets/layout-design.png" alt="The showcase's layout form: docked panels, anchored buttons, a flow layout panel, a table layout panel, and a split container with tabs.">
-      <figcaption>GoFormsShowcase running its layout form.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section id="code">
-  <div class="wrap">
-    <h2>A form is two files</h2>
-    <p>
-      The split is the one WinForms makes between <code translate="no">Form1.Designer.cs</code>
-      and <code translate="no">Form1.cs</code>. The designer writes the first file only;
-      the second is yours and is never rewritten.
-    </p>
-
-    <div class="split">
-      <figure class="code">
-        <figcaption translate="no">MainForm-designer.go</figcaption>
-<pre translate="no"><span class="k">type</span> <span class="t">MainForm</span> <span class="k">struct</span> {
-	*<span class="t">goforms.Form</span>
-	btnGreet *<span class="t">goforms.Button</span>
-	lblHello *<span class="t">goforms.Label</span>
-}
-
-<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">initializeComponent</span>() {
-	mf.lblHello = <span class="f">goforms.NewLabel</span>(<span class="s">"Hello, World!"</span>)
-	mf.lblHello.<span class="f">SetBounds</span>(<span class="n">20</span>, <span class="n">20</span>, <span class="n">200</span>, <span class="n">24</span>)
-	mf.<span class="f">AddControl</span>(mf.lblHello)
-
-	mf.btnGreet = <span class="f">goforms.NewButton</span>(<span class="s">"Greet"</span>)
-	mf.btnGreet.<span class="f">SetBounds</span>(<span class="n">20</span>, <span class="n">60</span>, <span class="n">100</span>, <span class="n">30</span>)
-	mf.btnGreet.Click.<span class="f">Handle</span>(mf.btnGreet_Click)
-	mf.<span class="f">AddControl</span>(mf.btnGreet)
-}</pre>
-      </figure>
-
-      <figure class="code">
-        <figcaption translate="no">MainForm.go</figcaption>
-<pre translate="no"><span class="k">package</span> mainform
-
-<span class="k">import</span> goforms <span class="s">"github.com/Go-Forms/GoForms"</span>
-
-<span class="c">// Written by the designer when Click was wired,</span>
-<span class="c">// and left alone from then on.</span>
-<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnGreet_Click</span>(
-	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
-) {
-	mf.lblHello.<span class="f">SetText</span>(<span class="s">"Clicked!"</span>)
-}</pre>
+<main>
+  <div class="hero">
+    <div class="wrap hero-row">
+      <div class="intro">
+        <a class="version" href="https://github.com/Go-Forms/GoForms/releases/tag/v0.5.0"><i></i> GoForms v0.5.0 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <h1>Формы на Go<br>в стиле <span>WinForms<i></i><i></i><i></i><i></i></span></h1>
+        <p>Разместите элементы в конструкторе VS Code. Дважды щёлкните кнопку и напишите обработчик на Go. Макет хранится в обычном файле проекта.</p>
+        <div class="actions">
+          <a class="button primary" href="ru/reference.html#start">Создать форму <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a class="button" href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">Установить в VS Code</a>
+        </div>
+        <div id="install" class="install">
+          <code>go get github.com/Go-Forms/GoForms@v0.5.0</code>
+          <button type="button" data-copy aria-label="Скопировать команду" title="Скопировать команду">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+      <figure id="designer">
+        <a class="preview" href="assets/designer-ru.jpg">
+          <img width="1120" height="947" src="assets/designer-ru.jpg" alt="Конструктор формы с панелью элементов слева, выбранной кнопкой на форме и её свойствами справа">
+        </a>
+        <figcaption>
+          <a href="ru/reference.html#designer-basics">GoForms Designer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <button type="button" id="zoom">Увеличить <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+        </figcaption>
       </figure>
     </div>
-
-    <h2>What carries over from WinForms</h2>
-    <ul class="facts">
-      <li><strong>Absolute positioning.</strong> <code translate="no">SetBounds(x, y, w, h)</code>
-        puts a control where you asked, measured against the size the form was designed at.</li>
-      <li><strong>Docking and anchoring.</strong> The same five dock styles and four anchor
-        flags, applied in the same order: docked children carve up the client area, and
-        what is left is the frame anchors are measured against.</li>
-      <li><strong>Multicast events.</strong> <code translate="no">Event[T]</code> works like a
-        C# event. <code translate="no">Handle(h)</code> is <code translate="no">+=</code>,
-        handlers run in the order they were added, and every signature is
-        <code translate="no">(sender any, e T)</code>.</li>
-        <li><strong>Dialogs.</strong> Call <code translate="no">ShowDialogAsync</code> from an event handler. Its callback receives the <code translate="no">DialogResult</code> after the child closes. Built-in message boxes and pickers also have callbacks.</li>
-      <li><strong>Containers.</strong> Panel, GroupBox, TabControl, SplitContainer,
-        FlowLayoutPanel, TableLayoutPanel — each laying its children out the way its
-        WinForms counterpart does.</li>
-      <li><strong>Themes.</strong> One <code translate="no">Theme</code> literal decides how
-        the application looks; a field left unset keeps the toolkit's default rather than
-        becoming a blank.</li>
-    </ul>
-
-    <p class="note">
-      Golden-file tests pin the arranged geometry of docked and gridded layouts, so a
-      change that moves a control by a pixel fails the build rather than shipping.
-    </p>
   </div>
-</section>
-
-<section id="grid">
-  <div class="wrap">
-    <h2>DataGridView, bound to your structs</h2>
-    <p>
-      A grid of columns - text, check boxes, buttons - each with its own width or
-      sizing mode, alignment and read-only flag, edited in place the way a
-      DataGridView is: click to select, click again or just type to edit. Bind it to
-      a <code translate="no">BindingSource</code> holding a slice of structs and every
-      row is a record, every column a field; text boxes, check boxes and number boxes
-      bound to the same source show the current record, and the user adds records in
-      the row marked <code>*</code> and deletes them with <kbd>Delete</kbd>.
-    </p>
-
-    <figure class="shot">
-      <img src="assets/app-dgv-bound.png" alt="A running GoForms form with a grid of customers on the left and the selected customer's details bound to text boxes, a number box and a check box on the right.">
-      <figcaption>A grid and a details panel bound to one slice of customers. The whole form - designer file and code - is on the <a href="datagridview.html#example">DataGridView page</a>.</figcaption>
-    </figure>
-
-    <div class="split">
-      <figure class="code">
-        <figcaption translate="no">MainForm-designer.go</figcaption>
-<pre translate="no">mf.bsCustomers = <span class="f">goforms.NewBindingSource</span>()
-
-mf.gridCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers)
-mf.gridCustomers.<span class="f">SetAllowUserToAddRows</span>(<span class="k">true</span>)
-mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">1</span>, <span class="s">"Name"</span>)
-mf.gridCustomers.<span class="f">SetColumnSizeMode</span>(<span class="n">1</span>, goforms.SizeFill)
-mf.gridCustomers.<span class="f">SetColumnAlign</span>(<span class="n">3</span>, goforms.AlignRight)
-
-mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</span>, <span class="s">"Name"</span>)</pre>
-      </figure>
-      <figure class="code">
-        <figcaption translate="no">MainForm.go</figcaption>
-<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">MainForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
-	<span class="c">// By pointer, so the * row can append to it.</span>
-	mf.bsCustomers.<span class="f">SetDataSource</span>(&amp;customers)
-}
-
-<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnNext_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
-	mf.bsCustomers.<span class="f">MoveNext</span>()
-}</pre>
-      </figure>
+  <section id="code" class="wrap example">
+    <div>
+      <p class="label">Первый обработчик</p>
+      <h2>Что происходит при нажатии</h2>
+      <p>Введите имя и нажмите Enter. В веб-демонстрации кнопка и клавиша вызывают одно действие. Рядом — код обработчика на Go для такого же окна.</p>
+      <form class="sample" id="greeting">
+        <div class="window-title"><img src="assets/logo.svg" width="20" height="20" alt="">Приветствие</div>
+        <div class="sample-body">
+          <input id="name" type="text" maxlength="60" placeholder="Введите имя" aria-label="Имя" autocomplete="off">
+          <button type="submit" class="button primary">Поздороваться</button>
+          <output for="name" id="result">Готово к вводу</output>
+        </div>
+      </form>
     </div>
-
-    <p><a href="datagridview.html">The DataGridView guide</a> covers columns, sizing, editing, the keys, binding, adding and deleting, and designing a grid column by column.</p>
-  </div>
-</section>
-
-<section id="designer">
-  <div class="wrap">
-    <h2>The designer</h2>
-    <p>
-      Opening a <code translate="no">*-designer.go</code> file in VS Code opens the canvas.
-      Dragging a control writes its constructor call, its setters and its struct field;
-      moving it rewrites the bounds; renaming it renames the field and every reference to
-      it. Wiring an event generates a typed handler stub in the hand-written file, adds
-      the import if it is missing, and rewrites the existing wiring instead of stacking a
-      second one.
-    </p>
-    <p>
-      It works the way the Visual Studio designer does: a selection rectangle,
-      <kbd>Ctrl</kbd>+<kbd>C</kbd>/<kbd>V</kbd>/<kbd>D</kbd> for copy, paste and duplicate,
-      the arrow keys to nudge, a right-click menu with View Code, Bring to Front and Lock,
-      smart tags, a document outline, snapping to the neighbours, and a double-click that
-      wires a control's default event. Tables and flow panels lay their controls out on the
-      canvas exactly as they will run.
-    </p>
-    <p>
-      Menus are edited as a tree on the canvas's own menu bar; a <code translate="no">ToolTip</code>
-      adds a tip box to every control, a <code translate="no">BindingSource</code> a
-      <em>(DataBindings)</em> group; a picture is copied into the form's folder and embedded
-      with <code translate="no">go:embed</code>. A grid is designed column by column - click a
-      header on the canvas and the panel edits that column.
-    </p>
-    <p>
-      Every edit ends with a cleanup pass, and the file is written back gofmt-formatted, so a
-      designer edit and a hand edit produce the same file. It also scaffolds projects and
-      forms (an empty form, a dialog, an about box, a login, a splash screen), opens a
-      project's theme as a visual editor, and builds and runs the project for the desktop,
-      the browser or a connected phone.
-    </p>
-
-    <figure class="shot">
-      <img src="assets/designer-dgv-column.png" alt="The designer with a grid's Credit column picked by its header on the canvas, and a Column group in the properties panel with HeaderText, ColumnType, DataPropertyName, Width, AutoSizeMode, Alignment, ReadOnly and Visible.">
-      <figcaption>A grid's column picked by its header: the panel edits its caption, type, field, width, size mode, alignment, read-only flag and visibility.</figcaption>
-    </figure>
-
-    <figure class="shot">
-      <img src="assets/designer-menu.png" alt="The designer with a MenuStrip selected: its items as a tree in the properties panel, each with a click handler box, nest and unnest buttons and a toggle to disable it; the form's menu bar drawn above the canvas.">
-      <figcaption>A menu strip's items, as a tree: a handler per item, nesting, separators, disabled items.</figcaption>
-    </figure>
-
-    <figure class="shot">
-      <img src="assets/designer-en.jpg" alt="Toolbox, canvas, properties and the selected control in the document outline" loading="lazy">
-      <figcaption>Find controls on the left. Edit properties, wire events and select nested controls on the right.</figcaption>
-    </figure>
-
-    <p>Every gesture, key and command is in <a href="guide.html#designer-basics">the guide</a>.</p>
-  </div>
-</section>
-
-<section id="controls">
-  <div class="wrap">
-    <h2>Control catalogue</h2>
-    <p>Every type below is in the designer's toolbox and understood by the code generator. Components have no place on the form; they sit in the tray under the canvas.</p>
-
-    <div class="catalog-group">
-      <h3>Common controls</h3>
-      <div class="chips">
-        <span class="chip" translate="no">Label</span><span class="chip" translate="no">Button</span><span class="chip" translate="no">TextBox</span>
-        <span class="chip" translate="no">MaskedTextBox</span><span class="chip" translate="no">RichTextBox</span><span class="chip" translate="no">CheckBox</span>
-        <span class="chip" translate="no">RadioButton</span><span class="chip" translate="no">ComboBox</span><span class="chip" translate="no">ListBox</span>
-        <span class="chip" translate="no">CheckedListBox</span><span class="chip" translate="no">PictureBox</span><span class="chip" translate="no">ProgressBar</span>
-        <span class="chip" translate="no">TrackBar</span><span class="chip" translate="no">ScrollBar</span><span class="chip" translate="no">NumericUpDown</span>
-        <span class="chip" translate="no">DomainUpDown</span><span class="chip" translate="no">DateTimePicker</span><span class="chip" translate="no">MonthCalendar</span>
-        <span class="chip" translate="no">LinkLabel</span><span class="chip" translate="no">ColorPickerButton</span>
+    <div>
+      <figure class="code">
+        <figcaption>main.go <button type="button" data-copy>Копировать</button></figcaption>
+        <pre tabindex="0"><code translate="no">hello.Click.<span class="f">Handle</span>(<span class="k">func</span>(_ any, _ goforms.MouseEventArgs) {
+    text := strings.<span class="f">TrimSpace</span>(name.<span class="f">Text</span>())
+    <span class="k">if</span> text == <span class="s">""</span> {
+        result.<span class="f">SetText</span>(<span class="s">"Сначала введите имя"</span>)
+        name.<span class="f">Focus</span>()
+        <span class="k">return</span>
+    }
+    result.<span class="f">SetText</span>(<span class="s">"Здравствуйте, "</span> + text + <span class="s">"!"</span>)
+})
+form.<span class="f">SetAcceptButton</span>(hello)</code></pre>
+      </figure>
+      <a class="inline" href="ru/reference.html#recipe/Form">Открыть программу целиком <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+    </div>
+  </section>
+  <section class="library" id="controls">
+    <div class="wrap paths">
+      <div>
+        <p class="label">Документация</p>
+        <h2>От первой формы до таблицы с данными</h2>
+        <p>Ищите по задаче, типу Go или имени из WinForms. В документации нажмите Ctrl+K и введите, например, Button.Click.</p>
+        <a class="inline" href="ru/reference.html">Открыть документацию <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
+      <div class="path-list">
+        <a href="ru/reference.html#designer-commands">Конструктор и горячие клавиши <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a id="grid" href="ru/reference.html#participants">Участники соревнования и CSV <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="ru/reference.html#api">Справочник API <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="ru/reference.html#examples">Примеры программ <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="ru/reference.html#offline">Подготовка к работе без сети <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
       </div>
     </div>
-
-    <div class="catalog-group">
-      <h3>Containers</h3>
-      <div class="chips">
-        <span class="chip" translate="no">Panel</span><span class="chip" translate="no">GroupBox</span><span class="chip" translate="no">TabControl</span>
-        <span class="chip" translate="no">SplitContainer</span><span class="chip" translate="no">FlowLayoutPanel</span>
-        <span class="chip" translate="no">TableLayoutPanel</span><span class="chip" translate="no">ScrollBox</span>
-        <span class="chip" translate="no">ViewContainer</span><span class="chip" translate="no">Splitter</span>
-      </div>
-    </div>
-
-    <div class="catalog-group">
-      <h3>Menus and toolbars</h3>
-      <div class="chips">
-        <span class="chip" translate="no">MenuStrip</span><span class="chip" translate="no">ToolStrip</span>
-        <span class="chip" translate="no">StatusStrip</span><span class="chip" translate="no">ContextMenu</span>
-      </div>
-    </div>
-
-    <div class="catalog-group">
-      <h3>Data</h3>
-      <div class="chips">
-        <span class="chip" translate="no">DataGridView</span><span class="chip" translate="no">ListView</span><span class="chip" translate="no">TreeView</span>
-      </div>
-    </div>
-
-    <div class="catalog-group">
-      <h3>Components</h3>
-      <div class="chips">
-        <span class="chip" translate="no">BindingSource</span><span class="chip" translate="no">ToolTip</span><span class="chip" translate="no">Timer</span>
-        <span class="chip" translate="no">OpenFileDialog</span><span class="chip" translate="no">SaveFileDialog</span>
-        <span class="chip" translate="no">FolderBrowserDialog</span><span class="chip" translate="no">ColorDialog</span>
-      </div>
-    </div>
-
-    <figure class="shot">
-      <img src="assets/form-controls.png" alt="A GoForms form with text boxes, combo boxes, check boxes, track bars and up-down controls.">
-      <figcaption>Every input control, running.</figcaption>
-    </figure>
-
-    <figure class="shot">
-      <img src="assets/form-data.png" alt="An editable DataGridView with controls for its sizing modes, beside a ListView and a TreeView.">
-      <figcaption>An editable <code translate="no">DataGridView</code> with its sizing modes switched live, next to a <code translate="no">ListView</code> and a <code translate="no">TreeView</code>.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section id="install">
-  <div class="wrap">
-    <h2>Install</h2>
-    <p>
-      Go 1.23 or newer, plus the C toolchain and OpenGL headers Fyne needs on your
-      platform. On Debian or Ubuntu:
-      <code translate="no">gcc pkg-config libgl1-mesa-dev xorg-dev libxkbcommon-dev libwayland-dev</code>.
-      Windows, Linux and macOS are all supported and all tested on every commit.
-    </p>
-
-    <div class="split">
-      <figure class="code">
-        <figcaption>The framework</figcaption>
-      <pre translate="no"><span class="c"># From the GoForms checkout</span>
-go run ./examples/participants
-go run ./cmd/goforms new ./work/task1
-go run ./work/task1
-
-<span class="c"># Published release for a separate module</span>
-go get github.com/Go-Forms/GoForms@latest</pre>
-      </figure>
-
-      <figure class="code">
-        <figcaption>The designer</figcaption>
-<pre translate="no"><span class="c"># Install from VS Code Marketplace</span>
-code --install-extension goforms.goforms-designer
-
-<span class="c"># VS Code command palette</span>
-<span class="c"># Ctrl+Shift+P → GoForms: Quick Start</span>
-<span class="c"># EN switches the designer to English</span></pre>
-      </figure>
-    </div>
-
-    <h2>Repositories</h2>
-    <ul class="facts">
-      <li><a href="https://github.com/Go-Forms/GoForms">GoForms</a> — the framework:
-        controls, layout, events, dialogs, theming.</li>
-      <li><a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a> — the
-        VS Code extension and the Go tool that parses and rewrites designer files.</li>
-      <li><a href="https://github.com/Go-Forms/GoFormsShowcase">GoFormsShowcase</a> — one
-        form per subject, with a live event log, so anything on this page can be checked
-        by running it.</li>
-      <li><a href="https://github.com/Go-Forms/GoFormsDemo">GoFormsDemo</a> — a smaller
-        sample, closer to a real project's first few forms.</li>
-    </ul>
-  </div>
-</section>
-
+  </section>
 </main>
-
-<footer>
-  <div class="wrap">
-    <span>GoForms — MIT licensed.</span>
-    <nav>
-      <a href="guide.html">Guide</a>
-      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
-      <a href="datagridview.html">DataGridView</a>
-      <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/controls.md">Controls</a>
-      <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/layout.md">Layout</a>
-      <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/events.md">Events</a>
-      <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/designer.md">Designer</a>
-      <a href="https://github.com/Go-Forms">GitHub</a>
-    </nav>
-  </div>
+<footer class="wrap">
+  <span>GoForms · <a href="https://github.com/Go-Forms/GoForms/blob/main/LICENSE">MIT</a> · <a href="https://fyne.io">Fyne</a></span>
+  <nav aria-label="Репозитории">
+    <a href="https://github.com/Go-Forms/GoForms">GoForms</a>
+    <a href="https://github.com/Go-Forms/GoFormsDesigner">GoForms Designer</a>
+    <a href="https://github.com/Go-Forms/GoForms/issues">Сообщить об ошибке</a>
+  </nav>
 </footer>
-
+<dialog id="detail" aria-label="GoForms Designer">
+  <form method="dialog"><button autofocus>Закрыть · Esc</button></form>
+</dialog>
+<div id="feedback" role="status" aria-live="polite"></div>
 </body>
 </html>

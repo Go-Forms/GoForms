@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GoForms — WinForms-style apps in Go</title>
+  <meta name="description" content="Build a form in VS Code, set properties and write event handlers in Go. Try examples and explore the GoForms API.">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="alternate" hreflang="en" href="https://go-forms.github.io/GoForms/en/">
+  <link rel="alternate" hreflang="ru" href="https://go-forms.github.io/GoForms/">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../home.css">
+  <meta property="og:title" content="GoForms — WinForms-style apps in Go">
+  <meta property="og:description" content="Build a form in VS Code, set properties and write event handlers in Go. Try examples and explore the GoForms API.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://go-forms.github.io/GoForms/assets/designer-en.jpg">
+  <script defer src="../home.js"></script>
+</head>
+<body id="top">
+<header>
+  <div class="wrap mast">
+    <a class="brand" href="#top"><img src="../assets/logo.svg" height="38" width="38" alt="">GoForms</a>
+    <nav aria-label="Main navigation">
+      <a class="docs" href="../reference.html">Documentation</a>
+      <a class="repo" href="https://github.com/Go-Forms/GoForms"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8.8 20.8c-5.2 1.6-5.2-2.7-7.3-3.2m14.1 5.2v-3.9a3.3 3.3 0 0 0-1-2.5c3.3-.4 6.7-1.6 6.7-7.2 0-1.6-.6-3-1.6-4.1a5.4 5.4 0 0 0 0-4s-1.3-.4-4.4 1.6a15 15 0 0 0-7.6 0C4.8.7 3.3 1.1 3.3 1.1a5.5 5.5 0 0 0 0 4c-.9 1.1-1.4 2.5-1.4 4.1 0 5.5 3.3 6.8 6.7 7.2a3.3 3.3 0 0 0-.9 2.5v3.9"/></svg>GitHub</a>
+      <a class="lang" href="../index.html" lang="ru" hreflang="ru" title="Русский">RU</a>
+      <button id="theme" type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <div class="wrap hero-row">
+      <div class="intro">
+        <a class="version" href="https://github.com/Go-Forms/GoForms/releases/tag/v0.5.0"><i></i> GoForms v0.5.0 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <h1>Go apps with a<br><span>WinForms<i></i><i></i><i></i><i></i></span> feel</h1>
+        <p>Arrange controls in the VS Code designer. Double-click a button and write its handler in Go. The layout lives in an ordinary Go source file.</p>
+        <div class="actions">
+          <a class="button primary" href="../reference.html#start">Create a form <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <a class="button" href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">Install in VS Code</a>
+        </div>
+        <div id="install" class="install">
+          <code>go get github.com/Go-Forms/GoForms@v0.5.0</code>
+          <button type="button" data-copy aria-label="Copy command" title="Copy command">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+      </div>
+      <figure id="designer">
+        <a class="preview" href="../assets/designer-en.jpg">
+          <img width="1120" height="947" src="../assets/designer-en.jpg" alt="Form designer with a toolbox, a selected button and its properties">
+        </a>
+        <figcaption>
+          <a href="../reference.html#designer-basics">GoForms Designer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+          <button type="button" id="zoom">Enlarge <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+  <section id="code" class="wrap example">
+    <div>
+      <p class="label">Your first event handler</p>
+      <h2>What happens on click</h2>
+      <p>Enter your name and press Enter. In this web demo the key and the button trigger the same action. The Go handler for the same window is shown here.</p>
+      <form class="sample" id="greeting">
+        <div class="window-title"><img src="../assets/logo.svg" width="20" height="20" alt="">Greeting</div>
+        <div class="sample-body">
+          <input id="name" type="text" maxlength="60" placeholder="Enter your name" aria-label="Name" autocomplete="off">
+          <button type="submit" class="button primary">Say hello</button>
+          <output for="name" id="result">Ready for input</output>
+        </div>
+      </form>
+    </div>
+    <div>
+      <figure class="code">
+        <figcaption>main.go <button type="button" data-copy>Copy</button></figcaption>
+        <pre tabindex="0"><code translate="no">hello.Click.<span class="f">Handle</span>(<span class="k">func</span>(_ any, _ goforms.MouseEventArgs) {
+    text := strings.<span class="f">TrimSpace</span>(name.<span class="f">Text</span>())
+    <span class="k">if</span> text == <span class="s">""</span> {
+        result.<span class="f">SetText</span>(<span class="s">"Enter your name first"</span>)
+        name.<span class="f">Focus</span>()
+        <span class="k">return</span>
+    }
+    result.<span class="f">SetText</span>(<span class="s">"Hello, "</span> + text + <span class="s">"!"</span>)
+})
+form.<span class="f">SetAcceptButton</span>(hello)</code></pre>
+      </figure>
+      <a class="inline" href="../reference.html#recipe/Form">View the full program <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+    </div>
+  </section>
+  <section class="library" id="controls">
+    <div class="wrap paths">
+      <div>
+        <p class="label">Documentation</p>
+        <h2>From a blank form to a data grid</h2>
+        <p>Look up a task, a Go type or a WinForms name. In the documentation, press Ctrl+K and try Button.Click.</p>
+        <a class="inline" href="../reference.html">Browse documentation <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
+      <div class="path-list">
+        <a href="../reference.html#designer-commands">Designer and keyboard shortcuts <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a id="grid" href="../reference.html#participants">Contest participants and CSV <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="../reference.html#api">API reference <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="../reference.html#examples">Code examples <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+        <a href="../reference.html#offline">Working offline <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <span>GoForms · <a href="https://github.com/Go-Forms/GoForms/blob/main/LICENSE">MIT</a> · <a href="https://fyne.io">Fyne</a></span>
+  <nav aria-label="Repositories">
+    <a href="https://github.com/Go-Forms/GoForms">GoForms</a>
+    <a href="https://github.com/Go-Forms/GoFormsDesigner">GoForms Designer</a>
+    <a href="https://github.com/Go-Forms/GoForms/issues">Report an issue</a>
+  </nav>
+</footer>
+<dialog id="detail" aria-label="GoForms Designer">
+  <form method="dialog"><button autofocus>Close · Esc</button></form>
+</dialog>
+<div id="feedback" role="status" aria-live="polite"></div>
+</body>
+</html>

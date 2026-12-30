@@ -7,7 +7,8 @@
 // and Form.ShowDialogAsync to open a child form from an event handler.
 //
 // See the executable examples in examples/ and the offline API reference in
-// site/ru/reference.html.
+// site/reference.html or site/ru/reference.html.
 package goforms
 
 //go:generate go run ./internal/cmd/gendocs
+//go:generate go run ./internal/cmd/gendocs -lang en

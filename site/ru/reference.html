@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Справочник GoForms</title>
-  <meta name="description" content="Справочник GoForms на русском языке. Поиск по типам, событиям, задачам и именам WinForms. Примеры можно копировать и запускать без доступа к сайту.">
+  <title>Документация GoForms</title>
+  <meta name="description" content="Руководство по GoForms, конструктор VS Code, таблицы DataGridView, примеры и справочник API. Ищите на русском, на английском или по именам WinForms.">
+  <link rel="alternate" hreflang="ru" href="https://go-forms.github.io/GoForms/ru/reference.html">
+  <link rel="alternate" hreflang="en" href="https://go-forms.github.io/GoForms/reference.html">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../guide.css">
   <link rel="stylesheet" href="../reference.css">
   <script defer src="../api-data.js"></script>
   <script defer src="../reference-index.js"></script>
@@ -16,21 +19,22 @@
 <a class="skip" href="#content">К содержанию</a>
 <header class="ref-bar">
   <div class="bar-content">
-    <a class="ref-brand" href="#home">
-      <img src="../assets/logo.svg" width="32" height="32" alt="">
-      GoForms <span>Справочник</span>
+    <a class="ref-brand" href="../index.html" title="На главную">
+      <img src="../assets/logo.svg" width="34" height="34" alt="">
+      GoForms <span>v0.5.0</span>
     </a>
     <div class="lookup" role="search">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
       <input id="query" type="search" autocapitalize="off" spellcheck="false" autocomplete="off"
-             placeholder="Тип, событие или задача" aria-label="Поиск по справочнику"
+             placeholder="Поиск по документации и API" aria-label="Поиск по всей документации"
              role="combobox" aria-controls="matches" aria-expanded="false" aria-autocomplete="list">
       <kbd>Ctrl K</kbd>
       <div id="matches" role="listbox" aria-label="Результаты поиска" hidden></div>
     </div>
     <div class="bar-links">
-      <a href="guide.html" class="guide-link">Руководство</a>
-      <button id="theme" type="button" aria-label="Сменить тему" title="Сменить тему">
+      <a class="guide-link" href="../index.html">Главная</a>
+      <a id="language" hreflang="en" lang="en" href="../reference.html" title="English">EN</a>
+      <button id="theme" type="button" aria-label="Сменить тему">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
       </button>
       <button type="button" id="browse" aria-controls="catalog" aria-expanded="false">Разделы</button>
@@ -38,11 +42,2736 @@
   </div>
 </header>
 <div class="ref-layout">
-  <nav id="catalog" aria-label="Разделы справочника"></nav>
+  <nav id="catalog" aria-label="Оглавление">
+    <a href="#home">Документация</a>
+    <a href="#api">Справочник API</a>
+    <a href="#examples">Примеры программ</a>
+    <hr>
+    <strong>Руководство</strong>
+      <details open><summary>Начало работы</summary>
+        <a href="#start">Первая форма</a>
+        <a href="#install">Установка</a>
+        <a href="#anatomy">Устройство формы</a>
+        <a href="#offline">Работа без интернета</a>
+      </details>
+      <details><summary>Конструктор VS Code</summary>
+        <a href="#designer-basics">Конструктор форм в VS Code</a>
+        <a href="#designer-tools">Меню, смарт-теги и структура</a>
+        <a href="#designer-props">Свойства и события</a>
+        <a href="#designer-commands">Команды и горячие клавиши</a>
+        <a href="#designer-theme">Редактор тем</a>
+        <a href="#designer-tidy">Что убирает очистка</a>
+        <a href="#designer-limits">Что дизайнер не тронет</a>
+      </details>
+      <details><summary>Окна и события</summary>
+        <a href="#lifecycle">Жизненный цикл и события</a>
+        <a href="#ui-thread">Правило UI-потока</a>
+        <a href="#modeless">Открыть другую форму</a>
+        <a href="#modal">Модальные формы и результат</a>
+        <a href="#custom-dialog">Свой диалог</a>
+        <a href="#passing-data">Передача данных в обе стороны</a>
+        <a href="#swap-in-place">Смена вида внутри одного окна</a>
+        <a href="#closing">Закрытие, отмена, подтверждение</a>
+        <a href="#messagebox">Сообщения и ввод строки</a>
+        <a href="#filedialogs">Файлы, папки, цвета</a>
+      </details>
+      <details><summary>Элементы и компоновка</summary>
+        <a href="#controls">Элементы управления</a>
+        <a href="#layout">Позиция, докинг, якоря</a>
+        <a href="#panels">Панели раскладки</a>
+        <a href="#menus">Меню, панели, статусбар</a>
+        <a href="#tips-binding">Подсказки, привязка данных, картинки</a>
+        <a href="#timer">Таймеры и фоновая работа</a>
+      </details>
+      <details><summary>Таблицы и данные</summary>
+        <a href="#participants">Практика с CSV</a>
+        <a href="#overview">Таблицы DataGridView</a>
+        <a href="#first">Первая сетка</a>
+        <a href="#columns">Колонки</a>
+        <a href="#rows">Строки и ячейки</a>
+        <a href="#kinds">Флажки и кнопки</a>
+        <a href="#sizing">Ширины, высоты, прокрутка</a>
+        <a href="#editing">Редактирование</a>
+        <a href="#keys">Мышь и клавиатура</a>
+        <a href="#selection">Выделение</a>
+        <a href="#events">События</a>
+        <a href="#binding">Привязка к записям</a>
+        <a href="#details">Панель подробностей</a>
+        <a href="#add-delete">Добавление и удаление</a>
+      </details>
+      <details><summary>Таблица в конструкторе</summary>
+        <a href="#designer-add">Сетка на форме</a>
+        <a href="#designer-columns">Список колонок</a>
+        <a href="#designer-column">Колонка целиком</a>
+        <a href="#designer-type">Колонки из типа</a>
+        <a href="#designer-binding">Привязка в дизайнере</a>
+        <a href="#example">Пример целиком</a>
+        <a href="#traps">Ошибки при работе с таблицей</a>
+      </details>
+      <details><summary>Переход с WinForms</summary>
+        <a href="#csharp-map">C# и Go рядом</a>
+        <a href="#winforms">Имена WinForms и GoForms</a>
+        <a href="#gotchas">Частые ошибки</a>
+        <a href="#links">Куда дальше</a>
+      </details>
+    <hr>
+    <strong>API по категориям</strong>
+    <div id="api-nav"></div>
+    <hr>
+    <a class="download" href="https://github.com/Go-Forms/GoForms/releases/download/v0.5.0/GoForms-ru.html">Скачать для работы без сети</a>
+  </nav>
   <main id="content" tabindex="-1">
-    <noscript>Для поиска и просмотра примеров включите JavaScript. <a href="guide.html">Читать руководство без JavaScript</a>.</noscript>
+    <div id="home">
+      <h1>Документация GoForms</h1>
+      <p class="lead">Начните с первой формы или найдите нужный метод. Поиск понимает названия из Go и WinForms, например <a href="#Button.Click">Button.Click</a> и <a href="#DataGridView.AddRows">Rows.AddRange</a>.</p>
+      <div class="choices">
+        <a href="#start"><b>Создать форму</b><small>Первый проект и запуск</small></a>
+        <a href="#designer-basics"><b>Освоить конструктор</b><small>Макет, свойства и события</small></a>
+        <a href="#participants"><b>Заполнить таблицу</b><small>Поиск, редактирование и CSV</small></a>
+        <a href="#winforms"><b>Перейти с WinForms</b><small>Соответствия C# и Go</small></a>
+      </div>
+      <div class="jump-list">
+        <a href="#api">Справочник API</a>
+        <a href="#Form">Form</a><a href="#Button">Button</a><a href="#TextBox">TextBox</a>
+        <a href="#DataGridView">DataGridView</a><a href="#BindingSource">BindingSource</a>
+        <a href="#examples">Все примеры</a>
+      </div>
+    </div>
+    <div id="guide" class="doc-body">
+
+<section id="start" data-group="Начало работы">
+<p class="eyebrow">Начало работы</p>
+<h2>Первая форма</h2>
+<p>Установите <strong>Go 1.23</strong> или новее и <a href="#install">инструменты сборки</a> для вашей системы. Для настольного приложения команда <code>go env CGO_ENABLED</code> должна вывести <code>1</code>.</p>
+<h3>В конструкторе VS Code</h3>
+<ol><li>Установите <a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a>. Нажмите <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> и выберите <strong>GoForms: Быстрый старт</strong>.</li><li>Выберите папку, назовите проект <code>HelloGo</code> и нажмите <strong>Добавить поле и кнопку</strong> под формой.</li><li>Дважды щёлкните кнопку на форме. Внутри созданного обработчика вставьте строку ниже.</li></ol>
+<figure class="code"><figcaption>MainForm.go · button1_Click</figcaption><pre translate="no">mf.textBox1.SetText("Привет!")</pre></figure>
+<p>Сохраните файл, вернитесь к форме через <kbd>Shift</kbd>+<kbd>F7</kbd> и нажмите <strong>Запуск</strong>. В открывшемся окне нажмите кнопку. В поле появится «Привет!».</p>
+<h3>Из терминала</h3>
+<p>Если работаете без конструктора, создайте модуль. Скопируйте <a href="#recipe/Form">пример с приветствием</a> в файл <code>main.go</code> в этой папке.</p>
+<figure class="code"><figcaption>Новый модуль</figcaption><pre translate="no">mkdir HelloGo
+cd HelloGo
+go mod init example.com/hello
+go get github.com/Go-Forms/GoForms@v0.5.0</pre></figure>
+<figure class="code"><figcaption>После сохранения main.go</figcaption><pre translate="no">go mod tidy
+go run .</pre></figure>
+</section>
+
+<section id="install" data-group="Начало работы">
+<h2>Установка</h2>
+
+    <p>Для примеров из этой версии откройте терминал в корневой папке GoForms. Для окна понадобятся Go 1.23 или новее и <a href="https://docs.fyne.io/started/quick/">зависимости Fyne</a>.</p>
+    <figure class="code">
+      <figcaption translate="no">Проект в текущем модуле</figcaption>
+      <pre translate="no">go run ./cmd/goforms new ./work/task1
+go run ./cmd/goforms form DetailsForm ./work/task1
+go run ./work/task1</pre>
+    </figure>
+    <p>Посмотрите <a href="#start">первый пример</a> или запустите готовую задачу с таблицей и CSV через <code translate="no">go run ./examples/participants</code>.</p>
+    <p>Для установки опубликованной версии в своём модуле выполните <code translate="no">go get github.com/Go-Forms/GoForms@v0.5.0</code>.</p>
+
+<p>
+  Путь модуля и имя пакета различаются — для Go это нормально, но увидеть стоит
+  один раз: <em>путь</em> — <code translate="no">github.com/Go-Forms/GoForms</code>,
+  а связывает он <em>имя</em> <code translate="no">goforms</code>. Псевдоним не нужен.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">main.go</figcaption>
+<pre translate="no"><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">"github.com/Go-Forms/GoForms"</span>
+
+<span class="k">func</span> <span class="f">main</span>() {
+	<span class="c">// id — идентичность приложения для ОС; подойдёт любая строка</span>
+	<span class="c">// в обратной DNS-нотации, которой вы владеете. Вызывается первым.</span>
+	<span class="f">goforms.NewApplication</span>(<span class="s">"com.example.myapp"</span>)
+
+	<span class="f">goforms.Run</span>(<span class="f">mainform.NewMainForm</span>().Form)
+}</pre>
+</figure>
+
+<p>
+  Отрисовкой занимается <a href="https://fyne.io">Fyne</a>, а это CGo, поэтому
+  для сборки нужен C-компилятор и заголовки OpenGL вашей платформы. На Debian
+  и Ubuntu:
+</p>
+
+<figure class="code">
+  <figcaption translate="no">terminal</figcaption>
+<pre translate="no">sudo apt-get install gcc pkg-config libgl1-mesa-dev xorg-dev \
+                     libxkbcommon-dev libwayland-dev libegl1-mesa-dev</pre>
+</figure>
+
+<div class="note">
+  <span class="note-title">Зачем libwayland-dev</span>
+  <p>
+    Fyne на Linux по умолчанию собирает свою ветку Wayland и обращается к ней
+    через <code translate="no">#cgo pkg-config: wayland-client</code>. Без этого
+    пакета сборка падает с ошибкой pkg-config, в первой строке которой нет ни
+    слова ни про Fyne, ни про Wayland.
+  </p>
+</div>
+</section>
+
+<section id="anatomy" data-group="Начало работы">
+<h2>Устройство формы</h2>
+
+<p>
+  Форма — это два файла, ровно как форма WinForms есть
+  <code translate="no">Form1.cs</code> плюс
+  <code translate="no">Form1.Designer.cs</code>. Разделение — соглашение, на
+  которое опирается дизайнер, а не требование фреймворка; но именно оно
+  позволяет таскать контролы, не боясь, что дизайнер тронет ваш код.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Файл</th><th>Содержит</th><th>Кто пишет</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><code translate="no">MainForm-designer.go</code></td>
+      <td>Поля структуры, по одному на контрол, и <code translate="no">initializeComponent()</code> — создание, границы, свойства, привязка событий.</td>
+      <td>Дизайнер. Править руками можно, но будьте готовы к переформатированию.</td>
+    </tr>
+    <tr>
+      <td><code translate="no">MainForm.go</code></td>
+      <td>Тела обработчиков и всё остальное, что пишете вы.</td>
+      <td>Вы. Дизайнер только дописывает сюда заглушки.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="compare">
+  <figure class="code">
+    <figcaption translate="no">MainForm-designer.go</figcaption>
+<pre translate="no"><span class="k">package</span> mainform
+
+<span class="k">import</span> <span class="s">"github.com/Go-Forms/GoForms"</span>
+
+<span class="k">type</span> <span class="t">MainForm</span> <span class="k">struct</span> {
+	*<span class="t">goforms.Form</span>
+	btnGreet *<span class="t">goforms.Button</span>
+}
+
+<span class="k">func</span> <span class="f">NewMainForm</span>() *<span class="t">MainForm</span> {
+	mf := &amp;<span class="t">MainForm</span>{Form: <span class="f">goforms.NewForm</span>(<span class="s">"Main"</span>, <span class="n">400</span>, <span class="n">300</span>)}
+	mf.<span class="f">initializeComponent</span>()
+	<span class="k">return</span> mf
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">initializeComponent</span>() {
+	mf.<span class="f">SetClientSize</span>(<span class="n">400</span>, <span class="n">300</span>)
+
+	mf.btnGreet = <span class="f">goforms.NewButton</span>(<span class="s">"Greet"</span>)
+	mf.btnGreet.<span class="f">SetBounds</span>(<span class="n">20</span>, <span class="n">20</span>, <span class="n">100</span>, <span class="n">30</span>)
+	mf.btnGreet.Click.<span class="f">Handle</span>(mf.btnGreet_Click)
+	mf.<span class="f">AddControl</span>(mf.btnGreet)
+}</pre>
+  </figure>
+
+  <figure class="code">
+    <figcaption translate="no">Form1.Designer.cs — то же самое</figcaption>
+<pre translate="no"><span class="k">namespace</span> MyApp;
+
+<span class="k">partial class</span> <span class="t">MainForm</span>
+{
+    <span class="k">private</span> <span class="t">Button</span> btnGreet;
+
+    <span class="k">private void</span> <span class="f">InitializeComponent</span>()
+    {
+        <span class="k">this</span>.ClientSize = <span class="k">new</span> <span class="t">Size</span>(<span class="n">400</span>, <span class="n">300</span>);
+
+        <span class="k">this</span>.btnGreet = <span class="k">new</span> <span class="t">Button</span>();
+        <span class="k">this</span>.btnGreet.Text = <span class="s">"Greet"</span>;
+        <span class="k">this</span>.btnGreet.Location = <span class="k">new</span> <span class="t">Point</span>(<span class="n">20</span>, <span class="n">20</span>);
+        <span class="k">this</span>.btnGreet.Size = <span class="k">new</span> <span class="t">Size</span>(<span class="n">100</span>, <span class="n">30</span>);
+        <span class="k">this</span>.btnGreet.Click += <span class="k">this</span>.btnGreet_Click;
+        <span class="k">this</span>.Controls.<span class="f">Add</span>(<span class="k">this</span>.btnGreet);
+    }
+}</pre>
+  </figure>
+</div>
+
+<p>
+  Три отличия стоит назвать отдельно — именно на них спотыкаются чаще всего:
+</p>
+
+<ul>
+  <li>
+    <strong>Встраивание, а не наследование.</strong>
+    <code translate="no">*goforms.Form</code> встроен, поэтому
+    <code translate="no">mf.Show()</code>,
+    <code translate="no">mf.Close()</code> и события формы поднимаются на ваш
+    тип. Там, где C# передал бы <code translate="no">this</code>, Go передаёт
+    <code translate="no">mf.Form</code>.
+  </li>
+  <li>
+    <strong>Прямоугольник задаётся одним вызовом.</strong>
+    <code translate="no">SetBounds(x, y, w, h)</code> вместо раздельных
+    <code translate="no">Location</code> и <code translate="no">Size</code>.
+  </li>
+  <li>
+    <strong><code translate="no">.Handle(…)</code> — это <code translate="no">+=</code>.</strong>
+    События multicast: вызвали дважды — обработчик отработает дважды.
+  </li>
+</ul>
+</section>
+
+<section id="offline" data-group="Начало работы">
+<h2>Работа без интернета</h2>
+<p>Пока есть сеть, откройте проект с <code>go.mod</code>, установите зависимости и проверьте сборку на том же компьютере, где будете работать. Для переноса исходников вместе с зависимостями соберите папку <code>vendor</code>.</p>
+<figure class="code"><figcaption>В папке проекта</figcaption><pre translate="no">go mod tidy
+go mod vendor
+go build -mod=vendor .</pre></figure>
+<p>Проверьте запуск без сети командой <code>go run -mod=vendor .</code>. Для работы с конструктором на этом же компьютере выполните команду подготовки зависимостей до отключения сети. Флаг <code>-tags ci</code> оставьте для тестов без дисплея.</p><p>Чтобы читать документацию локально, скопируйте всю папку <code>site</code> из исходников и откройте <code>site/ru/reference.html</code>. Можно также собрать один HTML-файл в корневой папке GoForms.</p>
+<figure class="code"><figcaption>В папке GoForms</figcaption><pre translate="no">go run ./internal/cmd/gendocs -lang ru -bundle GoForms-ru.html</pre></figure>
+</section>
+
+<section id="designer-basics" data-group="Конструктор VS Code">
+<p class="eyebrow">Конструктор VS Code</p>
+<h2>Конструктор форм в VS Code</h2>
+
+<p>Установите <a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a>.
+В палитре команд выберите <strong>GoForms: Быстрый старт</strong>. Выберите папку, задайте имя проекта и нажмите
+<strong>Добавить поле и кнопку</strong> под формой. Дважды щёлкните кнопку и впишите в обработчик
+<code translate="no">mf.textBox1.SetText("Привет!")</code>. Сохраните файл, нажмите <kbd>Shift</kbd>+<kbd>F7</kbd> и выберите <strong>Запуск</strong>.</p>
+
+<p>Начиная с версии 0.14 панель элементов находится слева, свойства и структура формы справа.
+<kbd>Alt</kbd>+<kbd>1</kbd> открывает поиск элементов, <kbd>Alt</kbd>+<kbd>2</kbd> ищет свойства,
+<kbd>Alt</kbd>+<kbd>3</kbd> ищет события. Чтобы временно убрать панели, нажмите <kbd>Alt</kbd>+<kbd>0</kbd>.
+Справка по выбранному элементу открывается без интернета по <kbd>Alt</kbd>+<kbd>F1</kbd>.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Жест</th><th>Что делает</th></tr></thead>
+  <tbody>
+    <tr><td>Перетащить контрол</td><td>Двигает его. Края привязываются к левому, правому краю и центру соседей, а в месте совпадения рисуется направляющая.</td></tr>
+    <tr><td>Потянуть маркер на границе выделения</td><td>Поменять размер элемента с любой стороны или за угол. Esc отменяет перетаскивание.</td></tr>
+    <tr><td>Потянуть правый или нижний край формы</td><td>Меняет её ширину или высоту. Краевой ползунок двигает только свою ось.</td></tr>
+    <tr><td>Потянуть угол формы</td><td>Меняет обе сразу.</td></tr>
+    <tr><td>Клик с <kbd>Ctrl</kbd> или <kbd>Shift</kbd></td><td>Расширяет выделение. Перетаскивание любого участника двигает всю группу.</td></tr>
+    <tr><td>Клик по фону формы или её заголовку, клик рядом с формой или <kbd>Escape</kbd></td><td>Выделяет саму форму — её заголовок и размер появляются в панели свойств.</td></tr>
+    <tr><td>Перетащить из панели инструментов</td><td>Добавляет контрол. Бросьте на контейнер, чтобы он стал его дочерним.</td></tr>
+    <tr><td>Протянуть по фону формы или внутри выделенного контейнера</td><td>Рисует рамку выделения. Выделенный так контейнер двигается за значок ✥.</td></tr>
+    <tr><td>Двойной клик по контролу</td><td>Привязывает событие по умолчанию - Click, TextChanged, CheckedChanged, Tick таймера, Load формы - и открывает обработчик, а если он уже привязан - открывает его.</td></tr>
+    <tr><td>Правый клик</td><td>Меню как в Visual Studio: View Code, Cut, Copy, Paste, Duplicate, Delete, Bring to Front, Send to Back, Lock Controls, Tab Order, Properties, а на форме - Set as Startup Form; на таблице - вставка и удаление её колонок и строк там, где мышь.</td></tr>
+    <tr><td>Клик по ◂ у выделенного контрола</td><td>Его смарт-тег: частые задачи для типа - Dock in Parent Container, Add Tab, Add и Edit Columns, Columns from a Type, Edit Items, у таблицы Add Column и Add Row.</td></tr>
+    <tr><td>Тянуть с зажатым <kbd>Alt</kbd></td><td>Двигает или меняет размер без привязки. Без него края и центры прилипают к соседям и к краям контейнера с учётом отступов.</td></tr>
+    <tr><td>Клик по заголовку колонки сетки</td><td>Выбирает эту колонку; панель правит её. См. <a href="#designer-column">руководство по DataGridView</a>.</td></tr>
+    <tr><td>Тянуть границу дорожки таблицы или разделитель SplitContainer</td><td>Меняет размер колонки или строки либо SplitterDistance.</td></tr>
+    <tr><td>Тянуть левый край боковой панели</td><td>Расширяет или сужает панель; двойной клик по краю возвращает ширину.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-title">Escape — надёжный путь обратно к форме</span>
+  <p>
+    Клик по фону работает только пока фон есть, а у формы, закрытой
+    пристыкованным контролом от края до края, его нет. <kbd>Escape</kbd> не
+    требует никуда попадать и работает на любой форме. Во время набора в поле
+    свойства он отдаётся полю — как и ожидается.
+  </p>
+  <p>
+    У формы крупнее видимой области холста ползунки уезжают за прокрутку.
+    Выделите форму и введите числа в <strong>Width</strong> и
+    <strong>Height</strong>.
+  </p>
+</div>
+
+<h3>Холст показывает, что произойдёт на самом деле</h3>
+
+<p>
+  Пристыкованные контролы рисуются прижатыми к краю родителя, а не по
+  координатам, куда их бросили, потому что холст выполняет тот же проход
+  раскладки, что и фреймворк. Ширины колонок таблицы приходят из того же кода
+  подгонки, что работает в рантайме. Если холст и запущенное приложение
+  расходятся — это баг, о котором стоит сообщить, а не то, что надо обходить.
+</p>
+</section>
+
+<section id="designer-tools" data-group="Конструктор VS Code">
+<h2>Меню, смарт-теги и структура</h2>
+
+<div class="compare">
+<figure class="shot">
+  <img src="../assets/designer-context.png" width="640" height="540" alt="Меню по правому клику на кнопке на холсте: View Code F7, Cut, Copy, Paste, Duplicate, Delete, Bring to Front, Send to Back, Lock Controls, Tab Order, Properties." loading="lazy" decoding="async">
+  <figcaption>Меню по правому клику, как в Visual Studio.</figcaption>
+</figure>
+<figure class="shot">
+  <img src="../assets/designer-ru.jpg" width="1120" height="947" alt="Панель элементов, форма, свойства и дерево выделенной кнопки" loading="lazy" decoding="async">
+      <figcaption>Ищите элементы слева. Справа меняйте свойства, подключайте события и выбирайте элементы в дереве формы.</figcaption>
+</figure>
+</div>
+
+<ul>
+  <li><strong>Структура формы</strong> находится под свойствами. Перетащите элемент в контейнер или измените порядок соседних элементов. Контекстное меню доступно и в дереве, и на форме.</li>
+  <li><strong>Компоненты</strong> - Timer, диалоги, ToolTip, ContextMenu, MenuStrip, BindingSource - попадают в лоток под холстом. Выделите компонент там, чтобы править его.</li>
+  <li><strong>MenuStrip формы</strong> рисуется полосой меню над холстом. Его пункты - дерево в панели: обработчик клика на пункт, ⇥ и ⇤ для вложения, разделители, ✓ чтобы отключить пункт.</li>
+  <li><strong>Таблицы и потоки</strong> раскладывают контролы на холсте так, как будет при запуске: брошенный в таблицу контрол попадает в ячейку под мышью, а у контрола в таблице есть группа <em>Cell</em>; стрелки двигают контрол по потоку.</li>
+  <li><strong>Собственные контролы проекта</strong> - тип модуля, встраивающий контрол GoForms и имеющий конструктор <code translate="no">NewX()</code>, - есть в тулбоксе в разделе <em>Project controls</em>.</li>
+</ul>
+
+<figure class="shot">
+  <img src="../assets/designer-menu.png" width="1775" height="1000" alt="Выбран MenuStrip: его меню File и View деревом в панели свойств с обработчиками mnuNew_Click, mnuDelete_Click, mnuExportCsv_Click и mnuRefresh_Click, разделителем и отключённым пунктом JSON; над холстом нарисована полоса меню." loading="lazy" decoding="async">
+  <figcaption>Меню <a href="#example">формы Customers</a>: File с разделителем и подменю Export, где пункт JSON отключён, и View.</figcaption>
+</figure>
+</section>
+
+<section id="designer-props" data-group="Конструктор VS Code">
+<h2>Свойства и события</h2>
+
+<h3>Панель свойств</h3>
+<figure class="shot">
+  <img src="../assets/events-ru.jpg" width="1120" height="947" alt="Обработчик btnGreet_Click на панели событий" loading="lazy" decoding="async">
+  <figcaption>У события Click уже есть обработчик. Стрелка открывает метод, крестик отключает его и сохраняет код.</figcaption>
+</figure>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Группа</th><th>Что правит</th></tr></thead>
+  <tbody>
+    <tr><td>Name</td><td>Переименовывает поле структуры, все ссылки на него <em>и</em> любой обработчик, названный по нему, — в обоих файлах. Недопустимые имена отвергаются, а не применяются наполовину.</td></tr>
+    <tr><td>Parent</td><td>Переносит контрол в другой контейнер, включая половину <a href="#SplitContainer"><code translate="no">SplitContainer</code></a> или конкретную вкладку.</td></tr>
+    <tr><td>Bounds</td><td>X, Y, ширина, высота.</td></tr>
+    <tr><td>Text / Items / Columns</td><td>Подпись или список, который несёт <a href="#ComboBox"><code translate="no">ComboBox</code></a>, <a href="#ListBox"><code translate="no">ListBox</code></a>, <a href="#ListView"><code translate="no">ListView</code></a> либо <a href="#DataGridView"><code translate="no">DataGridView</code></a>.</td></tr>
+    <tr><td>Collection</td><td>Заголовки вкладок, кнопки ToolStrip, панели StatusStrip, узлы дерева — со своим редактором на каждый тип, включая поле обработчика клика для кнопок ToolStrip.</td></tr>
+    <tr><td>Properties</td><td>Каждый известный каталогу сеттер, с редактором по типу: чекбокс для булевых, счётчик для чисел, выпадающий список для перечислений, ряд чекбоксов для наборов флагов вроде <code translate="no">Anchor</code>.</td></tr>
+    <tr><td>Align</td><td>Появляется при выделении больше одного контрола: выровнять по левому, правому, верхнему, нижнему краю, по центру по горизонтали или вертикали, одинаковая ширина, одинаковая высота. Всё выравнивается по <em>последнему кликнутому</em> контролу — как в WinForms.</td></tr>
+    <tr><td>Layout and appearance</td><td>Свойства любого контрола: <em>anchor</em> - планкой к каждой стороне, <em>dock</em> - шестью местами, <em>visible</em>, <em>enabled</em>, <em>foreColor</em> и <em>backColor</em> с палитрой и hex-значением, <em>font</em> - семейство, размер и стиль, <em>padding</em>, <em>contextMenu</em>.</td></tr>
+    <tr><td>Ссылки</td><td>Свойство, называющее другой компонент, - <em>contextMenu</em>, <em>dataSource</em> сетки или списка - это список компонентов формы нужного типа.</td></tr>
+    <tr><td>Картинки</td><td><strong>…</strong> рядом с <em>image</em> у PictureBox или <em>icon</em> у формы выбирает файл, копирует его в папку <code translate="no">resources/</code> формы и встраивает через <code translate="no">go:embed</code>.</td></tr>
+    <tr><td>Tool Tips</td><td>Если на форме есть ToolTip - поле «ToolTip on toolTip1» у каждого контрола.</td></tr>
+    <tr><td>(DataBindings)</td><td>У TextBox, CheckBox, NumericUpDown и подобных: какой BindingSource и какое поле показывает контрол.</td></tr>
+    <tr><td>Column</td><td>У сетки, чья колонка выбрана по заголовку: всё об этой колонке.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  Свойство, заданное в файле, показано <strong>жирным</strong>, а ↺ рядом
+  сбрасывает его - удаляет строку, которая его задаёт. Поле под панелью
+  объясняет, что делает свойство или событие под мышью.
+</p>
+
+<h3>Панель событий</h3>
+
+<p>
+  Каждый контрол сначала перечисляет свои события, затем унаследованные от
+  <a href="#Control"><code translate="no">Control</code></a>, с разделителем между ними. Введите имя
+  или примите предложенное <code translate="no">&lt;id&gt;_&lt;Event&gt;</code>,
+  нажмите <strong>Wire</strong> — и произойдут сразу три вещи:
+</p>
+
+<ol>
+  <li>
+    В парном рукописном файле создаётся заглушка с правильным типом
+    аргумента — <code translate="no">e goforms.MouseEventArgs</code> для
+    <code translate="no">Click</code>, <code translate="no">e goforms.KeyEventArgs</code>
+    для <code translate="no">KeyDown</code> — с полным квалификатором, и импорт
+    <code translate="no">goforms</code> добавляется, если его в файле не было.
+  </li>
+  <li>
+    Вызов <code translate="no">Handle</code> пишется в
+    <code translate="no">initializeComponent</code>. Повторная привязка
+    <em>переписывает</em> эту строку, а не добавляет вторую:
+    <a href="#Event.Handle"><code translate="no">Event.Handle</code></a> — multicast, поэтому дописанный
+    вызов оставил бы работать оба обработчика.
+  </li>
+  <li>
+    Курсор ставится внутрь новой заглушки.
+  </li>
+</ol>
+
+<p>
+  <strong>Go to</strong> рядом с уже привязанным событием прыгает к его
+  определению, где бы оно ни было.
+</p>
+
+<p>
+  <strong>✕</strong> рядом с ним отвязывает событие: строка <code translate="no">Handle</code> уходит, метод остаётся в вашем коде.
+</p>
+
+<div class="note">
+  <span class="note-title">Куда попадёт заглушка</span>
+  <p>
+    Сначала парный файл — <code translate="no">Foo-designer.go</code> парен с
+    <code translate="no">Foo.go</code>. Если его нет — другой
+    <code translate="no">.go</code> в том же каталоге, где уже объявлен тип
+    получателя; если и такого нет — первый по алфавиту не-designer файл; а если
+    в каталоге вообще ничего нет, парный файл создаётся с нуля, вместе с
+    объявлением пакета и импортом.
+  </p>
+</div>
+</section>
+
+<section id="designer-commands" data-group="Конструктор VS Code">
+<h2>Команды и горячие клавиши</h2>
+
+<p>
+  Всё перечисленное — в палитре команд
+  (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, затем наберите «GoForms»).
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+  <tbody>
+    <tr><td><strong>GoForms: Быстрый старт</strong></td><td>Создать проект с пустой главной формой.</td></tr>
+    <tr><td><strong>GoForms: Создать проект…</strong></td><td>Выбрать шаблон. В дополнительных настройках можно изменить тему или подключить локальную копию библиотеки.</td></tr>
+    <tr><td><strong>GoForms: Открыть руководство конструктора</strong></td><td>Открыть справку по формам и сочетаниям клавиш.</td></tr>
+    <tr><td><strong>GoForms: New Form…</strong></td><td>Добавляет пару <code translate="no">&lt;Name&gt;.go</code> + <code translate="no">&lt;Name&gt;-designer.go</code> в любую папку: пустую форму, диалог, «О программе», форму входа или заставку. Есть и в контекстном меню папки в проводнике.</td></tr>
+    <tr><td><strong>GoForms: Open Visual Designer</strong></td><td>Открывает дизайнер для текущего файла.</td></tr>
+    <tr><td><strong>GoForms: Open as Text</strong></td><td>Обратное действие — обычный исходник на Go.</td></tr>
+    <tr><td><strong>GoForms: Tidy Designer File</strong></td><td>Запускает проход очистки вручную. Дизайнер делает это после каждой своей правки, так что команда нужна для файлов, изменённых вне него.</td></tr>
+    <tr><td><strong>GoForms: Edit Theme</strong></td><td>Открывает <code translate="no">&lt;проект&gt;-styles.go</code> как визуальный редактор тем. Находит файл сам и спрашивает, только если их несколько.</td></tr>
+    <tr><td><strong>GoForms: Open Theme as Text</strong></td><td>Обратное действие — файл стилей как обычный Go.</td></tr>
+    <tr><td><strong>GoForms: Check Setup</strong></td><td>Какой <code translate="no">go</code> найден и где искали, собирается ли и отвечает ли вспомогательный CLI, где лежит чекаут фреймворка. Начинайте отсюда, когда что-то не работает.</td></tr>
+    <tr><td><strong>GoForms: Set Framework Path…</strong></td><td>Указывает на локальный чекаут GoForms — для проектов, которые собираются против него.</td></tr>
+    <tr><td><strong>GoForms: View Code</strong> (<kbd>F7</kbd>) / <strong>View Designer</strong> (<kbd>Shift</kbd>+<kbd>F7</kbd>)</td><td>Переход между дизайнером формы и её рукописным файлом, как в Visual Studio.</td></tr>
+    <tr><td><strong>GoForms: Set as Startup Form</strong></td><td>Направляет <code translate="no">goforms.Run</code> в <code translate="no">main.go</code> на эту форму, меняя импорты. Есть и в меню правого клика по форме.</td></tr>
+    <tr><td><strong>GoForms: Check for Updates…</strong></td><td>Спрашивает Go, нет ли новой версии фреймворка, который используют ваши проекты, или самого Go, и обновляет отмеченное.</td></tr>
+    <tr><td><strong>GoForms: Build… / Run… / Debug</strong></td><td>Собирает или запускает проект под десктоп, браузер (WebAssembly) или подключённый Android-телефон.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Клавиша</th><th>В дизайнере</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Delete</kbd></td><td>Удаляет выделенное.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Отменить.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd></td><td>Повторить.</td></tr>
+    <tr><td>Клик с <kbd>Ctrl</kbd> / <kbd>Shift</kbd></td><td>Расширяет выделение.</td></tr>
+    <tr><td><kbd>Escape</kbd></td><td>Поднимается на уровень выше: к контейнеру выделенного, затем к форме.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Копировать, вырезать, вставить - со всем, что внутри скопированных контролов, в эту форму или другую.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Дублировать.</td></tr>
+    <tr><td><kbd>Ctrl</kbd>+<kbd>A</kbd></td><td>Выделяет все контролы контейнера.</td></tr>
+    <tr><td>Стрелки</td><td>Сдвигают выделение на пиксель; с <kbd>Ctrl</kbd> - на восемь; с <kbd>Shift</kbd> - меняют размер. В потоковой панели двигают контрол по потоку.</td></tr>
+    <tr><td><kbd>F7</kbd></td><td>View Code.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-title">У дизайнера свой стек отмены</span>
+  <p>
+    Он правит файл через вспомогательный процесс, который пишет на диск
+    напрямую, поэтому редакторская отмена этих изменений не видит.
+    <kbd>Ctrl</kbd>+<kbd>Z</kbd> <em>внутри дизайнера</em> шагает по его
+    снимкам. <kbd>Ctrl</kbd>+<kbd>Z</kbd> в текстовом редакторе отменяет то,
+    что вы набрали там, — это другая история.
+  </p>
+</div>
+
+<h3>Настройки</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Настройка</th><th>Значение</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">goforms.goPath</code></td><td>Полный путь к исполняемому <code translate="no">go</code> — на случай, когда редактор не может его найти. GUI-редактор наследует <code translate="no">PATH</code> сессии рабочего стола, а не тот, который строит ваш шелл, поэтому Go в <code translate="no">/usr/local/go/bin</code> или под управлением asdf/mise ему часто не виден.</td></tr>
+    <tr><td><code translate="no">goforms.frameworkPath</code></td><td>Локальный чекаут GoForms — используется, когда новый проект решает собираться против него.</td></tr>
+    <tr><td><code translate="no">goforms.checkForUpdates</code></td><td>Раз в день проверять обновления фреймворка и Go. По умолчанию выключено; <strong>Check for Updates…</strong> работает в любом случае.</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="designer-theme" data-group="Конструктор VS Code">
+<h2>Редактор тем</h2>
+<figure class="shot"><img src="../assets/theme-ru.jpg" width="1120" height="695" alt="Выбор цветов слева и предварительный просмотр окна справа" loading="lazy" decoding="async"></figure>
+
+<p>
+  Весь вид приложения — это один литерал <code translate="no">goforms.Theme</code>:
+  одиннадцать цветов и четыре метрики, переданные в
+  <code translate="no">goforms.SetTheme</code> до создания любой формы. Каждое
+  пропущенное поле оставляет дефолт Fyne для этого свойства — именно поэтому
+  тема может поменять один цвет, не перечисляя остальные десять.
+</p>
+
+<p>
+  <strong>GoForms: Edit Theme</strong> открывает этот файл —
+  <code translate="no">&lt;проект&gt;-styles.go</code> рядом с
+  <code translate="no">main.go</code> — как визуальный редактор: пикер и
+  hex-поле на каждый цвет, числа для метрик и превью рядом.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">myapp-styles.go</figcaption>
+<pre translate="no"><span class="k">package</span> main
+
+<span class="k">import</span> <span class="s">"github.com/Go-Forms/GoForms"</span>
+
+<span class="k">func</span> <span class="f">Theme</span>() <span class="t">goforms.Theme</span> {
+	<span class="k">return</span> <span class="t">goforms.Theme</span>{
+		Name:            <span class="s">"Midnight"</span>,
+		Dark:            <span class="k">true</span>,
+		Background:      <span class="f">goforms.RGB</span>(<span class="n">0x1E</span>, <span class="n">0x1F</span>, <span class="n">0x22</span>),
+		Foreground:      <span class="f">goforms.RGB</span>(<span class="n">0xE6</span>, <span class="n">0xE7</span>, <span class="n">0xEA</span>),
+		Primary:         <span class="f">goforms.RGB</span>(<span class="n">0x4C</span>, <span class="n">0x97</span>, <span class="n">0xFF</span>),
+		Selection:       <span class="f">goforms.RGBA</span>(<span class="n">0x4C</span>, <span class="n">0x97</span>, <span class="n">0xFF</span>, <span class="n">0x40</span>),
+		Padding:         <span class="n">6</span>,
+	}
+}</pre>
+</figure>
+
+<figure class="code">
+  <figcaption translate="no">main.go</figcaption>
+<pre translate="no"><span class="f">goforms.NewApplication</span>(<span class="s">"com.example.myapp"</span>)
+<span class="f">goforms.SetTheme</span>(<span class="f">Theme</span>())   <span class="c">// до того, как появится хоть одна форма</span>
+
+<span class="f">goforms.Run</span>(<span class="f">mainform.NewMainForm</span>().Form)</pre>
+</figure>
+
+<h3>Незаданное — это выбор, а не пустота</h3>
+
+<p>
+  У каждой строки есть кнопка сброса к дефолту Fyne, а незаданный цвет всё
+  равно рисуется в превью тем значением, к которому проваливается, — так что
+  превью показывает, как тема будет выглядеть на самом деле, а не только то,
+  что она задаёт. Поле, содержащее выражение вместо литерала — например, цвет
+  из вашей константы, — показывается только для чтения: редактор не станет
+  схлопывать решение, причины которого не видит.
+</p>
+
+<div class="note">
+  <span class="note-title">Hex-поле — не удобство</span>
+  <p>
+    У <code translate="no">&lt;input type="color"&gt;</code> нет альфа-канала,
+    поэтому ввод <code translate="no">#4c97ff40</code> в поле рядом с пикером —
+    единственный способ получить полупрозрачный цвет, которого
+    <code translate="no">Selection</code> обычно и хочет.
+  </p>
+</div>
+
+<h3>Задать тему без редактора</h3>
+
+<p>
+  Ничего особенного в нём нет. Это обычный Go, поэтому тему можно собрать на
+  месте, прочитать из конфига или переключить в рантайме —
+  <code translate="no">SetTheme</code> перекрашивает и уже открытые формы, и все
+  созданные позже.
+</p>
+
+<figure class="code">
+<pre translate="no"><span class="c">// Взять встроенную и поменять одну вещь.</span>
+t := <span class="f">goforms.DarkTheme</span>()
+t.Primary = <span class="f">goforms.RGB</span>(<span class="n">0xE0</span>, <span class="n">0x4C</span>, <span class="n">0x2E</span>)
+<span class="f">goforms.SetTheme</span>(t)
+
+<span class="c">// Или прочитать действующую.</span>
+<span class="k">if</span> <span class="f">goforms.CurrentTheme</span>().Dark {
+	<span class="c">// ...</span>
+}</pre>
+</figure>
+
+<h3>Стиль одного контрола или одной формы</h3>
+
+<p>
+  Тема действует на всё приложение. Для чего-то более узкого есть
+  <a href="#Style"><code translate="no">Style</code></a> — шрифт, цвет текста и цвет фона в одной
+  связке — и отдельные сеттеры.
+</p>
+
+<figure class="code">
+<pre translate="no">accent := <span class="t">goforms.Style</span>{
+	Font:      <span class="f">goforms.NewFont</span>(<span class="s">""</span>, <span class="n">14</span>, <span class="k">true</span>, <span class="k">false</span>),
+	ForeColor: <span class="f">goforms.RGB</span>(<span class="n">90</span>, <span class="n">170</span>, <span class="n">255</span>),
+}
+
+btn.<span class="f">SetStyle</span>(accent)      <span class="c">// один контрол</span>
+panel.<span class="f">ApplyStyle</span>(accent)  <span class="c">// дети контейнера, рекурсивно</span>
+form.<span class="f">ApplyStyle</span>(accent)   <span class="c">// все контролы формы</span>
+
+lbl.<span class="f">SetForeColor</span>(<span class="f">goforms.RGB</span>(<span class="n">90</span>, <span class="n">170</span>, <span class="n">255</span>))  <span class="c">// или по одному</span>
+panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<span class="n">60</span>, <span class="n">110</span>, <span class="n">180</span>))</pre>
+</figure>
+
+<p>
+  <code translate="no">nil</code>-цвет или нулевой
+  <a href="#Font"><code translate="no">Font</code></a> внутри <a href="#Style"><code translate="no">Style</code></a>
+  означают «не трогать», поэтому Style может менять только то, что ему нужно.
+</p>
+
+<div class="note warn">
+  <span class="note-title">Font.Family запоминается, но применяется не везде</span>
+  <p>
+    Размер, жирность и курсив работают везде. Семейство применяется только
+    там, где контрол рисует свой текст сам; встроенные виджеты Fyne рисуют
+    шрифтом темы и не дают задать семейство поштучно. Это ограничение тулкита,
+    а не упущение здесь.
+  </p>
+</div>
+</section>
+
+<section id="designer-tidy" data-group="Конструктор VS Code">
+<h2>Что убирает очистка</h2>
+
+<p>
+  Designer-файл управляется машиной, и долгая сессия оставляет в нём операторы,
+  которые уже ничего не значат: сеттер, записанный на каждое перетаскивание,
+  событие, перепривязанное в стопку вызовов <code translate="no">Handle</code>,
+  контрол, добавленный в два контейнера. В дизайнере этого не видно — модель
+  отражает только последнее значение каждого — поэтому мусор копится незаметно.
+</p>
+
+<p>
+  Поэтому каждая правка заканчивается проходом очистки. Он убирает:
+</p>
+
+<ul>
+  <li>вызовы сеттеров, которые уже перекрыты более поздним вызовом;</li>
+  <li>все привязки события, кроме последней;</li>
+  <li>повторные <code translate="no">AddControl</code> одного и того же контрола;</li>
+  <li>дублирующиеся объявления полей структуры;</li>
+  <li>строки целиком, состоящие из закомментированного сгенерированного оператора.</li>
+</ul>
+
+<p>
+  За всеми пятью стоит одно правило: два оператора, утверждающие один и тот же
+  факт, — это два ответа на один вопрос, и наблюдаемым может быть только
+  последний. Поэтому последний остаётся, а ранние уходят.
+</p>
+</section>
+
+<section id="designer-limits" data-group="Конструктор VS Code">
+<h2>Что дизайнер не тронет</h2>
+
+<p>
+  Этой части стоит доверять — именно она делает безопасной ручную правку
+  designer-файла.
+</p>
+
+<p>
+  <strong>Переписываются только операторы, которые описаны в каталоге.</strong>
+  <a href="#Timer"><code translate="no">Timer</code></a>, <a href="#MenuStrip"><code translate="no">MenuStrip</code></a>,
+  цикл, вызов вашего кода, вспомогательная функция — всё, что инструмент не
+  распознаёт, остаётся ровно на месте, и при правке, и при очистке.
+</p>
+
+<p>
+  Конкретно:
+</p>
+
+<ul>
+  <li>
+    <strong>Вызовы добавления элементов не схлопываются никогда.</strong>
+    <code translate="no">AddTab("Page")</code> дважды — это две вкладки с
+    одинаковым заголовком, а не одна строка, написанная дважды.
+  </li>
+  <li>
+    <strong>Индексные сеттеры не схлопываются никогда.</strong>
+    <code translate="no">SetColumnStyle(0, …)</code> и
+    <code translate="no">SetColumnStyle(1, …)</code> говорят разное.
+  </li>
+  <li>
+    <strong>Заголовок формы, не являющийся строковым литералом, отвергается.</strong>
+    Если у вас он приходит из константы или вызова функции, дизайнер сообщит об
+    этом, а не заменит выражение литералом.
+  </li>
+  <li>
+    <strong>Нераспознанный тип контрола показывается только для чтения.</strong>
+    Он появляется на холсте и в панели свойств, чтобы вы его видели, но ничего
+    в нём не переписывается.
+  </li>
+  <li>
+    <strong>Каждая правка атомарна.</strong> Если хоть одна часть пакета не
+    применилась, файл возвращается ровно к тому, чем был.
+  </li>
+  <li>
+    <strong>Очистка, после которой файл перестал бы разбираться, отменяется</strong>,
+    а не записывается.
+  </li>
+</ul>
+
+<p>
+  Designer-файл можно свободно править руками. Ожидайте, что его прогонят
+  через gofmt и что всё действительно лишнее уберут при следующем сохранении
+  из дизайнера.
+</p>
+</section>
+
+<section id="lifecycle" data-group="Окна и события">
+<p class="eyebrow">Окна и события</p>
+<h2>Жизненный цикл и события</h2>
+
+<p>
+  Форма поднимает четыре события. Порядок такой, и
+  <code translate="no">Load</code> срабатывает <em>один раз</em>: спрятать
+  форму и показать снова не поднимет его второй раз — ровно как в WinForms.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Событие</th><th>Аргумент</th><th>Когда</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">Load</code></td><td><a href="#EventArgs"><code translate="no">EventArgs</code></a></td><td>Один раз, при первом показе формы. Заполняйте списки и задавайте начальное состояние здесь, а не в конструкторе.</td></tr>
+    <tr><td><code translate="no">Resize</code></td><td><a href="#EventArgs"><code translate="no">EventArgs</code></a></td><td>При каждом изменении размера окна. Новый размер читается через <code translate="no">ClientSize()</code>.</td></tr>
+    <tr><td><code translate="no">Closing</code></td><td><code translate="no">*CancelEventArgs</code></td><td>Перед тем как окно исчезнет — от крестика, <kbd>Alt</kbd>+<kbd>F4</kbd> или вызова <code translate="no">Close()</code> одинаково. Присвойте <code translate="no">e.Cancel = true</code>, чтобы отменить.</td></tr>
+    <tr><td><code translate="no">Closed</code></td><td><a href="#EventArgs"><code translate="no">EventArgs</code></a></td><td>После того как окно закрылось. Здесь вы сбрасываете свою ссылку на форму.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-title">Closing принимает указатель</span>
+  <p>
+    <code translate="no">Closing</code> — это
+    <code translate="no">Event[*CancelEventArgs]</code>, а не
+    <code translate="no">Event[CancelEventArgs]</code>. Указатель здесь
+    обязателен: весь смысл в том, что ваш обработчик пишет
+    <code translate="no">e.Cancel</code>, а фреймворк читает это обратно.
+    Обработчик со значением не подойдёт по типу события и просто никогда не
+    будет вызван.
+  </p>
+</div>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">MainForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.cboCountry.<span class="f">SetItems</span>(<span class="f">loadCountries</span>())
+	mf.cboCountry.<span class="f">SetSelectedIndex</span>(<span class="n">0</span>)
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">MainForm_Closing</span>(sender <span class="k">any</span>, e *<span class="t">goforms.CancelEventArgs</span>) {
+	<span class="k">if</span> mf.dirty {
+		e.Cancel = <span class="k">true</span>
+		<span class="f">goforms.ShowMessageBox</span>(mf.Form,
+			<span class="s">"Save your changes first."</span>, <span class="s">"Unsaved work"</span>,
+			goforms.MessageBoxOK, goforms.MessageBoxWarning, <span class="k">nil</span>)
+	}
+}</pre>
+</figure>
+</section>
+
+<section id="ui-thread" data-group="Окна и события">
+<h2>Правило UI-потока</h2>
+
+<p>
+  Самое важное на этой странице. Прочитайте до того, как напишете обработчик,
+  который чего-то ждёт.
+</p>
+
+<p>
+  Каждый обработчик события выполняется в <strong>UI-горутине</strong> — той
+  единственной, которая рисует. Пока работает ваш обработчик, ничего не
+  перерисовывается и ввод не обрабатывается. Отсюда два правила, и нарушение
+  любого даёт замерзшее окно, а не сообщение об ошибке.
+</p>
+
+<h3>1. Никогда не блокируйте внутри обработчика</h3>
+
+    <p>Вынесите долгий запрос или чтение файла в фоновую горутину. Значения полей прочитайте до её запуска. Окно для ответа откройте прямо в обработчике через <code translate="no">ShowDialogAsync</code>.</p>
+
+    <h3>2. Покажите результат через <code translate="no">BeginInvoke</code></h3>
+    <p>Метод формы ставит функцию в очередь интерфейса. В ней можно обновлять контролы. Если форма уже закрыта, функция не выполнится.</p>
+
+<div class="compare">
+  <figure class="code">
+    <figcaption translate="no">Неправильно — окно замрёт</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnLoad_Click</span>(
+	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
+) {
+	<span class="c">// Блокирует ту самую горутину, которая должна</span>
+	<span class="c">// рисовать индикатор, так что он не появится.</span>
+	rows := <span class="f">fetchFromServer</span>()
+	mf.grid.<span class="f">BeginUpdate</span>()
+	<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+	mf.grid.<span class="f">Clear</span>()
+	mf.grid.<span class="f">AddRows</span>(rows...)
+}</pre>
+  </figure>
+
+  <figure class="code">
+    <figcaption translate="no">Правильно</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnLoad_Click</span>(
+	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
+) {
+	mf.status.<span class="f">SetText</span>(<span class="s">"Loading…"</span>)
+
+	<span class="k">go func</span>() {
+		rows := <span class="f">fetchFromServer</span>()  <span class="c">// вне UI-потока</span>
+
+		mf.<span class="f">BeginInvoke</span>(<span class="k">func</span>() {          <span class="c">// обратно в него</span>
+			mf.grid.<span class="f">BeginUpdate</span>()
+			<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+			mf.grid.<span class="f">Clear</span>()
+			mf.grid.<span class="f">AddRows</span>(rows...)
+			mf.status.<span class="f">SetText</span>(<span class="s">"Ready"</span>)
+		})
+	}()
+}</pre>
+  </figure>
+</div>
+
+    <p>Здесь <code translate="no">rows</code> имеет тип <code translate="no">[][]string</code>. Для одновременной очистки и загрузки таблицы вызовите <code translate="no">BeginUpdate</code> и <code translate="no">EndUpdate</code> в одной функции. <a href="#recipe/Form_background">Полный пример фоновой задачи</a>.</p>
+
+<div class="note warn">
+  <span class="note-title">Как это выглядит</span>
+  <p>
+    Заблокировавший обработчик не падает и ничего не пишет в лог. Окно
+    перестаёт перерисовываться — белеет или застывает на последнем кадре, — и
+    в конце концов ОС предлагает его убить. Если форма замирает ровно в момент
+    клика, смотрите сначала на обработчик этого клика.
+  </p>
+</div>
+</section>
+
+<section id="modeless" data-group="Окна и события">
+<h2>Открыть другую форму</h2>
+
+<p>
+  Немодальная форма — это <code translate="no">Show()</code>. Внимания требует
+  только ссылка: больше форму никто не держит, и ничто не мешает открыть вторую
+  её копию.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="c">// Поле формы, а не локальная переменная: локальная выйдет из области</span>
+<span class="c">// видимости, как только обработчик вернётся, и второй клик по кнопке</span>
+<span class="c">// откроет второе окно поверх первого.</span>
+<span class="k">type</span> <span class="t">MainForm</span> <span class="k">struct</span> {
+	*<span class="t">goforms.Form</span>
+	<span class="c">// ... поля от дизайнера ...</span>
+	settings *<span class="t">settingsform.SettingsForm</span>
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnSettings_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	<span class="k">if</span> mf.settings == <span class="k">nil</span> {
+		mf.settings = <span class="f">settingsform.NewSettingsForm</span>()
+
+		<span class="c">// Сброс поля в Closed — то, из-за чего следующий клик откроет</span>
+		<span class="c">// новое окно, а не попытается показать закрытое.</span>
+		mf.settings.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+			mf.settings = <span class="k">nil</span>
+		})
+	}
+	mf.settings.<span class="f">Show</span>()
+}</pre>
+</figure>
+
+<p>
+  <code translate="no">Show()</code> на уже видимой форме выводит её вперёд,
+  поэтому проверка выше даёт «открыть или сфокусировать уже открытую» — то,
+  чего от меню «Сервис» и ждут.
+</p>
+
+<h3>Прятать вместо закрытия, когда повторное открытие должно быть дешёвым</h3>
+
+<p>
+  <code translate="no">Hide()</code> сохраняет форму и её состояние;
+  <code translate="no">Close()</code> уничтожает окно. После скрытия
+  <code translate="no">Load</code> заново не сработает, поэтому спрятанная и
+  снова показанная форма сохраняет всё, что пользователь в неё ввёл.
+</p>
+</section>
+
+<section id="modal" data-group="Окна и события">
+<h2>Модальные формы и результат</h2>
+
+    <p>Создайте дочернюю форму в обработчике. Вызовите <code translate="no">ShowDialogAsync</code> и передайте функцию, которая получит результат после закрытия. Обработчик сразу вернёт управление приложению.</p>
+    <p>Пока виден диалог, другие открытые формы GoForms не принимают ввод. Крестик диалога возвращает <code translate="no">DialogCancel</code>. Для независимого окна вызовите <code translate="no">Show()</code> и подпишитесь на <code translate="no">Closed</code>.</p>
+    <div class="note warn">
+      <span class="note-title">Не вызывайте ShowDialog() внутри обработчика</span>
+      <p>Блокирующий вариант ждёт результата и подходит только для фоновой горутины при работающем цикле интерфейса. <a href="#recipe/Form_dialog">Скопировать пример с двумя кнопками</a>.</p>
+    </div>
+
+<div class="compare">
+  <figure class="code">
+    <figcaption translate="no">C#</figcaption>
+<pre translate="no"><span class="k">private void</span> <span class="f">btnAbout_Click</span>(<span class="k">object</span> s, <span class="t">EventArgs</span> e)
+{
+    <span class="k">using var</span> dlg = <span class="k">new</span> <span class="t">AboutForm</span>();
+
+    <span class="k">if</span> (dlg.<span class="f">ShowDialog</span>(<span class="k">this</span>) == DialogResult.OK)
+    {
+        <span class="f">ApplyChanges</span>();
+    }
+}</pre>
+  </figure>
+
+  <figure class="code">
+    <figcaption translate="no">Go</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnAbout_Click</span>(
+	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
+) {
+    dlg := <span class="f">aboutform.NewAboutForm</span>()
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(result <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> result == goforms.DialogOK {
+            mf.<span class="f">applyChanges</span>()
+        }
+    })
+}</pre>
+  </figure>
+</div>
+
+<p>
+  Результатов пять:
+  <code translate="no">DialogNone</code>,
+  <code translate="no">DialogOK</code>,
+  <code translate="no">DialogCancel</code>,
+  <code translate="no">DialogYes</code> и
+  <code translate="no">DialogNo</code>.
+  Форма, закрытая крестиком или <code translate="no">Close()</code>, вернёт
+  <code translate="no">DialogNone</code> — так вы отличите «пользователь
+  отмахнулся» от «пользователь выбрал Отмену».
+</p>
+</section>
+
+<section id="custom-dialog" data-group="Окна и события">
+<h2>Свой диалог</h2>
+
+<p>
+  Отдельного типа для диалога нет. Диалог — это форма, кнопки которой вызывают
+  <code translate="no">CloseWithResult</code> вместо
+  <code translate="no">Close</code>. Весь механизм. Собирается в дизайнере, как
+  любая другая форма.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">ConfirmForm-designer.go — собрано в дизайнере</figcaption>
+<pre translate="no"><span class="k">type</span> <span class="t">ConfirmForm</span> <span class="k">struct</span> {
+	*<span class="t">goforms.Form</span>
+	lblMessage *<span class="t">goforms.Label</span>
+	btnOK      *<span class="t">goforms.Button</span>
+	btnCancel  *<span class="t">goforms.Button</span>
+}
+
+<span class="k">func</span> <span class="f">NewConfirmForm</span>() *<span class="t">ConfirmForm</span> {
+	f := &amp;<span class="t">ConfirmForm</span>{Form: <span class="f">goforms.NewForm</span>(<span class="s">"Confirm"</span>, <span class="n">360</span>, <span class="n">150</span>)}
+	f.<span class="f">initializeComponent</span>()
+	<span class="k">return</span> f
+}</pre>
+</figure>
+
+<figure class="code">
+  <figcaption translate="no">ConfirmForm.go — две строки, которые делают её диалогом</figcaption>
+<pre translate="no"><span class="k">func</span> (f *<span class="t">ConfirmForm</span>) <span class="f">btnOK_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	f.<span class="f">CloseWithResult</span>(goforms.DialogOK)
+}
+
+<span class="k">func</span> (f *<span class="t">ConfirmForm</span>) <span class="f">btnCancel_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	f.<span class="f">CloseWithResult</span>(goforms.DialogCancel)
+}</pre>
+</figure>
+
+<p>
+  <code translate="no">CloseWithResult</code> запоминает результат и дальше
+  идёт тем же путём, что обычное закрытие: <code translate="no">Closing</code>
+  по-прежнему получает право вето, а отменённое закрытие оставляет диалог
+  открытым и без записанного результата.
+</p>
+
+<h3>Чтобы это ощущалось диалогом</h3>
+
+<p>
+  Три необязательных штриха на самой форме, которые отличают диалог от просто
+  небольшого окна:
+</p>
+
+<figure class="code">
+  <figcaption translate="no">ConfirmForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (f *<span class="t">ConfirmForm</span>) <span class="f">ConfirmForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	f.<span class="f">SetFixedSize</span>(<span class="k">true</span>)      <span class="c">// без ползунка размера</span>
+	f.<span class="f">CenterOnScreen</span>()        <span class="c">// ShowDialog делает это и сам</span>
+	f.btnOK.<span class="f">SetAnchor</span>(goforms.AnchorBottom | goforms.AnchorRight)
+}</pre>
+</figure>
+</section>
+
+<section id="passing-data" data-group="Окна и события">
+<h2>Передача данных в обе стороны</h2>
+
+<p>
+      Функция, переданная в <code translate="no">ShowDialogAsync</code>, получает <a href="#DialogResult"><code translate="no">DialogResult</code></a>. Для передачи данных храните результат в открытом поле структуры диалога.
+</p>
+
+<h4>Внутрь: аргумент конструктора</h4>
+
+<figure class="code">
+  <figcaption translate="no">EditCustomerForm.go</figcaption>
+<pre translate="no"><span class="c">// Сгенерированный NewEditCustomerForm() ничего не принимает. Добавьте</span>
+<span class="c">// свой конструктор рядом, а не правьте designer-файл — его дизайнер</span>
+<span class="c">// перегенерирует.</span>
+<span class="k">func</span> <span class="f">NewEditCustomerFormFor</span>(c <span class="t">Customer</span>) *<span class="t">EditCustomerForm</span> {
+	f := <span class="f">NewEditCustomerForm</span>()
+	f.customer = c
+	f.txtName.<span class="f">SetText</span>(c.Name)
+	f.txtEmail.<span class="f">SetText</span>(c.Email)
+	<span class="k">return</span> f
+}</pre>
+</figure>
+
+<h4>Наружу: поле, которое вызывающий читает после закрытия</h4>
+
+<figure class="code">
+  <figcaption translate="no">EditCustomerForm.go</figcaption>
+<pre translate="no"><span class="k">type</span> <span class="t">EditCustomerForm</span> <span class="k">struct</span> {
+	*<span class="t">goforms.Form</span>
+	<span class="c">// ... designer fields ...</span>
+
+    <span class="c">// Читайте Result в обработчике результата DialogOK.</span>
+	Result <span class="t">Customer</span>
+}
+
+<span class="k">func</span> (f *<span class="t">EditCustomerForm</span>) <span class="f">btnSave_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	f.Result = <span class="t">Customer</span>{
+		Name:  f.txtName.<span class="f">Text</span>(),
+		Email: f.txtEmail.<span class="f">Text</span>(),
+	}
+	f.<span class="f">CloseWithResult</span>(goforms.DialogOK)
+}</pre>
+</figure>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go — вызывающая сторона</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnEdit_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	selected := mf.<span class="f">selectedCustomer</span>()
+
+    dlg := <span class="f">NewEditCustomerFormFor</span>(selected)
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(r <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> r == goforms.DialogOK {
+            mf.<span class="f">applyCustomer</span>(dlg.Result)
+        }
+    })
+}</pre>
+</figure>
+
+<div class="note">
+      <span class="note-title">Меняйте основную запись после подтверждения</span>
+      <p>Дайте форме копию записи и примените изменения только после <code translate="no">DialogOK</code>. Результат и контролы доступны внутри функции обратного вызова. Перед запуском фонового сохранения сделайте отдельную копию данных.</p>
+</div>
+</section>
+
+<section id="swap-in-place" data-group="Окна и события">
+<h2>Смена вида внутри одного окна</h2>
+
+<p>
+  Иногда второе окно не нужно вовсе — нужно заменить содержимое текущего, как
+  это делает мастер или окно настроек, переходя между страницами.
+  <a href="#ViewContainer"><code translate="no">ViewContainer</code></a> — это оно: <a href="#TabControl"><code translate="no">TabControl</code></a>,
+  у которого полосу вкладок можно спрятать, и тогда переключением страниц
+  управляете <em>вы</em>.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">ShellForm-designer.go</figcaption>
+<pre translate="no"><span class="k">func</span> (f *<span class="t">ShellForm</span>) <span class="f">initializeComponent</span>() {
+	f.<span class="f">SetClientSize</span>(<span class="n">900</span>, <span class="n">600</span>)
+
+	f.views = <span class="f">goforms.NewViewContainer</span>(<span class="n">900</span>, <span class="n">560</span>)
+	f.views.<span class="f">SetBounds</span>(<span class="n">0</span>, <span class="n">40</span>, <span class="n">900</span>, <span class="n">560</span>)
+	f.views.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorLeft |
+		goforms.AnchorRight | goforms.AnchorBottom)
+
+	<span class="c">// TabsHidden превращает его в обычный стек страниц: страницы</span>
+	<span class="c">// на месте, но полосы, по которой можно кликнуть, нет.</span>
+	f.views.<span class="f">SetTabAlignment</span>(goforms.TabsHidden)
+	f.<span class="f">AddControl</span>(f.views)
+}</pre>
+</figure>
+
+<figure class="code">
+  <figcaption translate="no">ShellForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (f *<span class="t">ShellForm</span>) <span class="f">ShellForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	<span class="c">// Каждая страница — контейнер: кладите на неё контролы ровно</span>
+	<span class="c">// так же, как на Panel.</span>
+	welcome := f.views.<span class="f">AddPage</span>(<span class="s">"Welcome"</span>)
+	details := f.views.<span class="f">AddPage</span>(<span class="s">"Details"</span>)
+	f.views.<span class="f">AddPage</span>(<span class="s">"Done"</span>)
+
+	lbl := <span class="f">goforms.NewLabel</span>(<span class="s">"Step one of three."</span>)
+	lbl.<span class="f">SetBounds</span>(<span class="n">24</span>, <span class="n">24</span>, <span class="n">400</span>, <span class="n">24</span>)
+	welcome.<span class="f">AddControl</span>(lbl)
+
+	f.txtName = <span class="f">goforms.NewTextBox</span>()
+	f.txtName.<span class="f">SetBounds</span>(<span class="n">24</span>, <span class="n">24</span>, <span class="n">300</span>, <span class="n">30</span>)
+	details.<span class="f">AddControl</span>(f.txtName)
+
+	f.views.<span class="f">SetSelectedIndex</span>(<span class="n">0</span>)
+}
+
+<span class="k">func</span> (f *<span class="t">ShellForm</span>) <span class="f">btnNext_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	f.views.<span class="f">SelectNext</span>()
+}
+
+<span class="k">func</span> (f *<span class="t">ShellForm</span>) <span class="f">btnBack_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	f.views.<span class="f">SelectPrevious</span>()
+}</pre>
+</figure>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Метод</th><th>Что делает</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">AddPage(title)</code></td><td>Добавляет страницу и возвращает её. Полученный <code translate="no">*ViewPage</code> принимает детей как Panel.</td></tr>
+    <tr><td><code translate="no">SetSelectedIndex(i)</code></td><td>Переключает на страницу по индексу.</td></tr>
+    <tr><td><code translate="no">SelectNext()</code> / <code translate="no">SelectPrevious()</code></td><td>Шаг вперёд и назад — для кнопок мастера.</td></tr>
+    <tr><td><code translate="no">SelectedPage()</code> / <code translate="no">SelectedIndex()</code></td><td>Читает текущую страницу.</td></tr>
+    <tr><td><code translate="no">SetTabAlignment(a)</code></td><td><code translate="no">TabsTop</code>, <code translate="no">TabsBottom</code>, <code translate="no">TabsLeft</code>, <code translate="no">TabsRight</code>, <code translate="no">TabsHidden</code>. Left и right бесплатно дают навигацию сайдбаром.</td></tr>
+    <tr><td><code translate="no">SelectedIndexChanged</code></td><td>Срабатывает и на клик по вкладке, <em>и</em> на <code translate="no">SetSelectedIndex</code>, поэтому код, управляющий контейнером с ваших кнопок, видит то же событие.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Какой из трёх подходов выбрать</h3>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Что нужно</th><th>Что использовать</th></tr></thead>
+  <tbody>
+    <tr><td>Вспомогательное окно, которое пользователь держит открытым рядом с главным</td><td>Вторая форма, <code translate="no">Show()</code></td></tr>
+            <tr><td>Нужен ответ из другой формы</td><td><code translate="no">ShowDialogAsync</code> и обработчик результата</td></tr>
+    <tr><td>То же окно, показывающее другое содержимое</td><td><a href="#ViewContainer"><code translate="no">ViewContainer</code></a> с <code translate="no">TabsHidden</code></td></tr>
+    <tr><td>Страницы, между которыми выбирает сам пользователь</td><td><a href="#TabControl"><code translate="no">TabControl</code></a> или <a href="#ViewContainer"><code translate="no">ViewContainer</code></a> с видимой полосой</td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="closing" data-group="Окна и события">
+<h2>Закрытие, отмена, подтверждение</h2>
+
+<p>
+  Любой путь наружу из формы — крестик, <kbd>Alt</kbd>+<kbd>F4</kbd>,
+  <code translate="no">Close()</code>,
+  <code translate="no">CloseWithResult()</code> — сначала проходит через
+  <code translate="no">Closing</code>. Один обработчик покрывает все.
+</p>
+
+<p>
+  Подтверждение закрытия — тот случай, на котором спотыкаются, потому что
+  очевидный вариант не работает: спросить пользователя внутри
+  <code translate="no">Closing</code> и дождаться ответа нельзя — ждать там
+  значит ждать в UI-горутине. Сначала наложите вето, потом спрашивайте, и
+  закройте снова, когда узнаете ответ.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">EditorForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (f *<span class="t">EditorForm</span>) <span class="f">EditorForm_Closing</span>(sender <span class="k">any</span>, e *<span class="t">goforms.CancelEventArgs</span>) {
+	<span class="k">if</span> !f.dirty || f.confirmed {
+		<span class="k">return</span> <span class="c">// терять нечего, или пользователь уже согласился</span>
+	}
+
+	<span class="c">// Остановить это закрытие, затем спросить. ShowMessageBox не</span>
+	<span class="c">// блокирует - он сообщает через колбэк - поэтому обработчик</span>
+	<span class="c">// возвращается сразу, и UI живёт, пока окно на экране.</span>
+	e.Cancel = <span class="k">true</span>
+
+	<span class="f">goforms.ShowMessageBox</span>(f.Form,
+		<span class="s">"Discard your changes?"</span>, <span class="s">"Unsaved work"</span>,
+		goforms.MessageBoxYesNo, goforms.MessageBoxQuestion,
+		<span class="k">func</span>(r <span class="t">goforms.DialogResult</span>) {
+			<span class="k">if</span> r == goforms.DialogYes {
+				f.confirmed = <span class="k">true</span>
+				f.<span class="f">Close</span>() <span class="c">// на этот раз Closing пропустит</span>
+			}
+		})
+}</pre>
+</figure>
+
+<div class="note">
+  <span class="note-title">Почему флаг, а не отписка от события</span>
+  <p>
+    У <code translate="no">Event[T]</code> нет <code translate="no">-=</code>:
+    обработчики можно добавлять, но не убирать. Булев флаг, который проверяет
+    обработчик, — это идиома, и читается он честнее: «пользователь уже
+    подтвердил» — факт о форме, а не о событии.
+  </p>
+</div>
+</section>
+
+<section id="messagebox" data-group="Окна и события">
+<h2>Сообщения и ввод строки</h2>
+
+<p>
+  Это встроенные диалоги, и у них есть общее свойство, отличающее их от
+  WinForms: <strong>ни один не блокирует</strong>. Вместо этого они сообщают
+  через колбэк — именно поэтому их можно вызывать прямо из обработчика клика,
+  ничего не заморозив.
+</p>
+
+<div class="compare">
+  <figure class="code">
+    <figcaption translate="no">C# — возвращает результат</figcaption>
+<pre translate="no"><span class="k">var</span> r = <span class="t">MessageBox</span>.<span class="f">Show</span>(<span class="k">this</span>,
+    <span class="s">"Delete this row?"</span>, <span class="s">"Confirm"</span>,
+    MessageBoxButtons.YesNo,
+    MessageBoxIcon.Question);
+
+<span class="k">if</span> (r == DialogResult.Yes)
+    <span class="f">DeleteRow</span>();</pre>
+  </figure>
+
+  <figure class="code">
+    <figcaption translate="no">Go — сообщает через колбэк</figcaption>
+<pre translate="no"><span class="f">goforms.ShowMessageBox</span>(mf.Form,
+	<span class="s">"Delete this row?"</span>, <span class="s">"Confirm"</span>,
+	goforms.MessageBoxYesNo,
+	goforms.MessageBoxQuestion,
+	<span class="k">func</span>(r <span class="t">goforms.DialogResult</span>) {
+		<span class="k">if</span> r == goforms.DialogYes {
+			mf.<span class="f">deleteRow</span>()
+		}
+	})</pre>
+  </figure>
+</div>
+
+<p>
+  Колбэк уже выполняется в UI-горутине, поэтому может трогать контролы
+  напрямую — <code translate="no">fyne.Do</code> не нужен. Передавайте
+  <code translate="no">nil</code>, если ответ вам не важен.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Аргумент</th><th>Значения</th></tr></thead>
+  <tbody>
+    <tr><td>Кнопки</td><td><code translate="no">MessageBoxOK</code>, <code translate="no">MessageBoxOKCancel</code>, <code translate="no">MessageBoxYesNo</code></td></tr>
+    <tr><td>Значок</td><td><code translate="no">MessageBoxNone</code>, <code translate="no">MessageBoxInformation</code>, <code translate="no">MessageBoxWarning</code>, <code translate="no">MessageBoxError</code>, <code translate="no">MessageBoxQuestion</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Запросить строку текста</h3>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="f">goforms.ShowInputBox</span>(mf.Form, <span class="s">"New folder"</span>, <span class="s">"Name:"</span>,
+	<span class="k">func</span>(text <span class="k">string</span>, ok <span class="k">bool</span>) {
+		<span class="k">if</span> ok &amp;&amp; text != <span class="s">""</span> {
+			mf.<span class="f">createFolder</span>(text)
+		}
+	})</pre>
+</figure>
+
+<p>
+  <code translate="no">ok</code> равен false, когда пользователь отменил, — и
+  это не то же самое, что пустая строка. Проверяйте оба, если пустое имя для
+  вас что-то значит.
+</p>
+</section>
+
+<section id="filedialogs" data-group="Окна и события">
+<h2>Файлы, папки, цвета</h2>
+
+<p>
+  Файловые диалоги — это объекты, которые вы настраиваете и затем показываете,
+  по образцу <a href="#OpenFileDialog"><code translate="no">OpenFileDialog</code></a> и родственных. Как и
+  окно сообщения, отвечают через колбэк.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnOpen_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	dlg := <span class="f">goforms.NewOpenFileDialog</span>()
+	dlg.Title = <span class="s">"Open a report"</span>
+	dlg.Filter = <span class="t">goforms.FileDialogFilter</span>{
+		Description: <span class="s">"CSV files"</span>,
+		Extensions:  []<span class="k">string</span>{<span class="s">".csv"</span>},
+	}
+
+	dlg.<span class="f">Show</span>(mf.Form, <span class="k">func</span>(path <span class="k">string</span>, ok <span class="k">bool</span>) {
+		<span class="k">if</span> !ok {
+			<span class="k">return</span>
+		}
+		<span class="c">// ReadAll читает то, что диалог вернул последним, так что</span>
+		<span class="c">// переоткрывать файл по пути не нужно.</span>
+		data, err := dlg.<span class="f">ReadAll</span>()
+		<span class="k">if</span> err != <span class="k">nil</span> {
+			<span class="f">goforms.ShowMessageBox</span>(mf.Form, err.<span class="f">Error</span>(), <span class="s">"Could not read"</span>,
+				goforms.MessageBoxOK, goforms.MessageBoxError, <span class="k">nil</span>)
+			<span class="k">return</span>
+		}
+		mf.<span class="f">load</span>(data)
+	})
+}</pre>
+</figure>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Тип</th><th>Аналог в WinForms</th><th>Примечания</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">NewOpenFileDialog()</code></td><td><a href="#OpenFileDialog"><code translate="no">OpenFileDialog</code></a></td><td><code translate="no">ReadAll()</code> читает выбранный файл, не переоткрывая его.</td></tr>
+    <tr><td><code translate="no">NewSaveFileDialog()</code></td><td><a href="#SaveFileDialog"><code translate="no">SaveFileDialog</code></a></td><td><code translate="no">WriteAll(data)</code> пишет в выбранное место.</td></tr>
+    <tr><td><code translate="no">NewFolderBrowserDialog()</code></td><td><a href="#FolderBrowserDialog"><code translate="no">FolderBrowserDialog</code></a></td><td>Возвращает путь к каталогу.</td></tr>
+    <tr><td><code translate="no">NewColorDialog()</code></td><td><a href="#ColorDialog"><code translate="no">ColorDialog</code></a></td><td><code translate="no">Show(parent, func(c goforms.Color))</code>.</td></tr>
+    <tr><td><code translate="no">NewColorPickerButton(text, parent)</code></td><td>—</td><td>Кнопка, которая сама открывает диалог цвета. Есть в панели инструментов дизайнера.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-title">В песочнице возвращается хэндл, а не путь</span>
+  <p>
+    Предпочитайте <code translate="no">ReadAll</code> и
+    <code translate="no">WriteAll</code> самостоятельному переоткрытию по пути.
+    Путь, который отдаёт ОС в песочнице, не всегда тот, который вашему процессу
+    разрешено открыть второй раз.
+  </p>
+</div>
+</section>
+
+<section id="controls" data-group="Элементы и компоновка">
+<p class="eyebrow">Элементы и компоновка</p>
+<h2>Элементы управления</h2>
+<p>Нажмите на имя элемента, чтобы увидеть его конструктор, свойства, события и примеры. Знакомые имена из C# можно ввести в поиск или найти в <a href="#winforms">таблице соответствий</a>.</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Группа</th><th>Типы</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>Обычные</td>
+      <td><a href="#Label"><code translate="no">Label</code></a>, <a href="#Button"><code translate="no">Button</code></a>, <a href="#TextBox"><code translate="no">TextBox</code></a>, <a href="#MaskedTextBox"><code translate="no">MaskedTextBox</code></a>, <a href="#RichTextBox"><code translate="no">RichTextBox</code></a>, <a href="#CheckBox"><code translate="no">CheckBox</code></a>, <a href="#RadioButton"><code translate="no">RadioButton</code></a>, <a href="#ComboBox"><code translate="no">ComboBox</code></a>, <a href="#ListBox"><code translate="no">ListBox</code></a>, <a href="#CheckedListBox"><code translate="no">CheckedListBox</code></a>, <a href="#PictureBox"><code translate="no">PictureBox</code></a>, <a href="#ProgressBar"><code translate="no">ProgressBar</code></a>, <a href="#TrackBar"><code translate="no">TrackBar</code></a>, <a href="#ScrollBar"><code translate="no">ScrollBar</code></a>, <a href="#NumericUpDown"><code translate="no">NumericUpDown</code></a>, <a href="#DomainUpDown"><code translate="no">DomainUpDown</code></a>, <a href="#DateTimePicker"><code translate="no">DateTimePicker</code></a>, <a href="#MonthCalendar"><code translate="no">MonthCalendar</code></a>, <a href="#LinkLabel"><code translate="no">LinkLabel</code></a>, <a href="#ColorPickerButton"><code translate="no">ColorPickerButton</code></a></td>
+    </tr>
+    <tr>
+      <td>Контейнеры</td>
+      <td><a href="#Panel"><code translate="no">Panel</code></a>, <a href="#GroupBox"><code translate="no">GroupBox</code></a>, <a href="#TabControl"><code translate="no">TabControl</code></a>, <a href="#SplitContainer"><code translate="no">SplitContainer</code></a>, <a href="#FlowLayoutPanel"><code translate="no">FlowLayoutPanel</code></a>, <a href="#TableLayoutPanel"><code translate="no">TableLayoutPanel</code></a>, <a href="#ScrollBox"><code translate="no">ScrollBox</code></a>, <a href="#ViewContainer"><code translate="no">ViewContainer</code></a>, <a href="#Splitter"><code translate="no">Splitter</code></a></td>
+    </tr>
+    <tr>
+      <td>Меню и панели</td>
+      <td><a href="#MenuStrip"><code translate="no">MenuStrip</code></a>, <a href="#ToolStrip"><code translate="no">ToolStrip</code></a>, <a href="#StatusStrip"><code translate="no">StatusStrip</code></a>, <a href="#ContextMenu"><code translate="no">ContextMenu</code></a></td>
+    </tr>
+    <tr>
+      <td>Данные</td>
+      <td><a href="#DataGridView"><code translate="no">DataGridView</code></a>, <a href="#ListView"><code translate="no">ListView</code></a>, <a href="#TreeView"><code translate="no">TreeView</code></a></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  Для ввода текста есть три конструктора, потому что
+  <a href="#TextBox"><code translate="no">TextBox</code></a> из WinForms — это три разных виджета
+  внутри: <code translate="no">NewTextBox()</code>,
+  <code translate="no">NewMultilineTextBox()</code> и
+  <code translate="no">NewPasswordTextBox()</code>.
+</p>
+
+<h3>События, которые есть у каждого контрола</h3>
+
+<p>
+      Конкретные элементы получают общие события через <a href="#ControlBase"><code translate="no">ControlBase</code></a>. У составных элементов ввод может уйти вложенному виджету. Для списка используйте <code translate="no">SelectedIndexChanged</code>, для таблицы — <code translate="no">CellClick</code>. <a href="#recipe/Form_keyPreview">Пример обработки клавиш на форме</a>.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Событие</th><th>Тип аргумента</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">Click</code>, <code translate="no">DoubleClick</code>, <code translate="no">MouseDown</code>, <code translate="no">MouseUp</code>, <code translate="no">MouseMove</code>, <code translate="no">MouseWheel</code></td><td><a href="#MouseEventArgs"><code translate="no">MouseEventArgs</code></a></td></tr>
+    <tr><td><code translate="no">KeyDown</code>, <code translate="no">KeyUp</code></td><td><a href="#KeyEventArgs"><code translate="no">KeyEventArgs</code></a></td></tr>
+    <tr><td><code translate="no">KeyPress</code></td><td><a href="#KeyPressEventArgs"><code translate="no">KeyPressEventArgs</code></a></td></tr>
+    <tr><td><code translate="no">MouseEnter</code>, <code translate="no">MouseLeave</code>, <code translate="no">GotFocus</code>, <code translate="no">LostFocus</code>, <code translate="no">Resize</code>, <code translate="no">Move</code>, <code translate="no">VisibleChanged</code>, <code translate="no">EnabledChanged</code></td><td><a href="#EventArgs"><code translate="no">EventArgs</code></a></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="note">
+  <span class="note-title">Ошибка в типе не скомпилируется</span>
+  <p>
+    <code translate="no">Event[T].Handle</code> принимает
+    <code translate="no">EventHandler[T]</code>, поэтому обработчик с неверным
+    типом аргумента — это ошибка компиляции, а не молча не вызываемый
+    обработчик. Привязывайте события из дизайнера, и тип он подберёт сам.
+  </p>
+</div>
+</section>
+
+<section id="layout" data-group="Элементы и компоновка">
+<h2>Позиция, докинг, якоря</h2>
+
+<p>
+  У каждого контрола есть прямоугольник, задаваемый одним вызовом. Координаты
+  отсчитываются от того, что его содержит: контрол на Panel позиционируется от
+  левого верхнего угла панели, а не формы.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">x, y, ширина, высота</figcaption>
+<pre translate="no">btn.<span class="f">SetBounds</span>(<span class="n">20</span>, <span class="n">60</span>, <span class="n">100</span>, <span class="n">30</span>)</pre>
+</figure>
+
+<h3>Якоря — что происходит при изменении размера формы</h3>
+
+<p>
+  Якорь прибивает край контрола к тому же краю родителя. Прибейте два
+  противоположных края — и контрол растянется между ними.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Якорь</th><th>Поведение при изменении размера</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">AnchorTop | AnchorLeft</code></td><td>Остаётся на месте. Значение по умолчанию — и здесь, и в WinForms.</td></tr>
+    <tr><td><code translate="no">AnchorTop | AnchorRight</code></td><td>Едет вправо вместе с краем. Кнопки панели справа.</td></tr>
+    <tr><td><code translate="no">AnchorLeft | AnchorRight</code></td><td>Растягивается по горизонтали. Текстовые поля во всю ширину формы.</td></tr>
+    <tr><td>Все четыре</td><td>Заполняет. То, что нужно таблице или списку лога.</td></tr>
+    <tr><td><code translate="no">AnchorNone</code></td><td>Сохраняет расстояние до центра — плавает.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Докинг — прижать к краю</h3>
+
+<p>
+  Пристыкованный контрол полностью игнорирует сохранённую позицию и занимает
+  край родителя во всю ширину или высоту того, что осталось после других
+  пристыкованных соседей.
+</p>
+
+<div class="note">
+  <span class="note-title">Порядок решает, кому достанутся углы</span>
+  <p>
+    Докинг применяется в порядке добавления контролов. Добавьте верхнюю плиту
+    первой — она займёт всю ширину, и боковым достанется меньше высоты;
+    добавьте первой боковую — она возьмёт всю высоту. Правило то же, что в
+    WinForms, и именно поэтому дизайнер рисует пристыкованные контролы там, где
+    они окажутся, а не там, куда их бросили.
+  </p>
+</div>
+
+<figure class="code">
+  <figcaption translate="no">Классическая раскладка оболочки</figcaption>
+<pre translate="no">f.toolbar.<span class="f">SetDock</span>(goforms.DockTop)     <span class="c">// во всю ширину, сверху</span>
+f.status.<span class="f">SetDock</span>(goforms.DockBottom)   <span class="c">// во всю ширину, снизу</span>
+f.tree.<span class="f">SetDock</span>(goforms.DockLeft)       <span class="c">// что осталось, вдоль края</span>
+f.content.<span class="f">SetDock</span>(goforms.DockFill)    <span class="c">// всё оставшееся</span>
+
+f.<span class="f">AddControl</span>(f.toolbar)               <span class="c">// этот порядок и есть раскладка</span>
+f.<span class="f">AddControl</span>(f.status)
+f.<span class="f">AddControl</span>(f.tree)
+f.<span class="f">AddControl</span>(f.content)</pre>
+</figure>
+</section>
+
+<section id="panels" data-group="Элементы и компоновка">
+<h2>Панели раскладки</h2>
+
+<p>
+  Когда арифметика надоедает, работу берут на себя четыре контейнера. Все они
+  есть в панели инструментов дизайнера, и все принимают детей ровно так же,
+  как Panel.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Панель</th><th>Как раскладывает детей</th><th>Ключевое API</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><a href="#FlowLayoutPanel"><code translate="no">FlowLayoutPanel</code></a></td>
+      <td>В строку или колонку, с переносом по краю.</td>
+      <td><code translate="no">SetFlowDirection(FlowLeftToRight | FlowTopDown | FlowRightToLeft | FlowBottomUp)</code>, <code translate="no">SetWrapContents(bool)</code></td>
+    </tr>
+    <tr>
+      <td><a href="#TableLayoutPanel"><code translate="no">TableLayoutPanel</code></a></td>
+      <td>По сетке, в порядке добавления.</td>
+      <td><code translate="no">SetColumnStyle(i, Absolute(110) | Percent(40) | AutoSize())</code>, <code translate="no">SetRowStyle</code>, <code translate="no">AddControlSpanning(c, col, row, colSpan, rowSpan)</code></td>
+    </tr>
+    <tr>
+      <td><a href="#SplitContainer"><code translate="no">SplitContainer</code></a></td>
+      <td>На две половины с перетаскиваемым разделителем.</td>
+      <td><code translate="no">Panel1()</code>, <code translate="no">Panel2()</code> — обе настоящие контейнеры — и <code translate="no">SetSplitterDistance(0.42)</code></td>
+    </tr>
+    <tr>
+      <td><a href="#ScrollBox"><code translate="no">ScrollBox</code></a></td>
+      <td>Не меняет, но прокручивает, если не помещаются.</td>
+      <td>Добавляйте детей как обычно.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<figure class="code">
+  <figcaption translate="no">Таблица из трёх дорожек</figcaption>
+<pre translate="no">f.table.<span class="f">SetColumnStyle</span>(<span class="n">0</span>, <span class="f">goforms.Absolute</span>(<span class="n">110</span>)) <span class="c">// фиксированные 110px</span>
+f.table.<span class="f">SetColumnStyle</span>(<span class="n">1</span>, <span class="f">goforms.Percent</span>(<span class="n">40</span>))   <span class="c">// 40% от оставшегося</span>
+f.table.<span class="f">SetColumnStyle</span>(<span class="n">2</span>, <span class="f">goforms.AutoSize</span>())    <span class="c">// по ширине содержимого</span>
+
+f.table.<span class="f">AddControl</span>(cell)                       <span class="c">// заполняет ячейки по порядку</span>
+f.table.<span class="f">AddControlSpanning</span>(wide, <span class="n">0</span>, <span class="n">2</span>, <span class="n">3</span>, <span class="n">1</span>)      <span class="c">// колонка 0, строка 2, ширина 3</span></pre>
+</figure>
+
+<div class="note warn">
+  <span class="note-title">SetColumnStyle индексный — дизайнер это знает</span>
+  <p>
+    Вызовы <code translate="no">SetColumnStyle(0, …)</code> и
+    <code translate="no">SetColumnStyle(1, …)</code> говорят разное, поэтому
+    проход очистки их не трогает. Он схлопывает только сеттеры одного значения,
+    где поздний вызов действительно перекрывает ранний.
+  </p>
+</div>
+</section>
+
+<section id="menus" data-group="Элементы и компоновка">
+<h2>Меню, панели, статусбар</h2>
+
+<p>
+  <a href="#MenuStrip"><code translate="no">MenuStrip</code></a> — это строка меню окна, она
+  привязывается к форме, а не добавляется как контрол. Остальные два —
+  обычные контролы, которые вы пристыковываете.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">MainForm-designer.go</figcaption>
+<pre translate="no"><span class="c">// Строка меню: собирается из меню и пунктов, затем отдаётся окну.</span>
+fileMenu := <span class="f">goforms.NewTopMenu</span>(<span class="s">"File"</span>,
+	<span class="f">goforms.NewMenuItem</span>(<span class="s">"Open…"</span>),
+	<span class="f">goforms.NewMenuSeparator</span>(),
+	<span class="f">goforms.NewMenuItem</span>(<span class="s">"Exit"</span>),
+)
+mf.<span class="f">SetMainMenu</span>(<span class="f">goforms.NewMenuStrip</span>(fileMenu))
+
+<span class="c">// Панель: контрол, пристыкованный сверху. Каждая кнопка несёт</span>
+<span class="c">// обычный func(), а не обработчик вида (sender, e).</span>
+mf.toolbar = <span class="f">goforms.NewToolStrip</span>()
+mf.toolbar.<span class="f">SetDock</span>(goforms.DockTop)
+mf.toolbar.<span class="f">AddButton</span>(<span class="s">"New"</span>, mf.tsNew_Click)
+mf.toolbar.<span class="f">AddSeparator</span>()
+mf.toolbar.<span class="f">AddButton</span>(<span class="s">"Save"</span>, mf.tsSave_Click)
+mf.<span class="f">AddControl</span>(mf.toolbar)
+
+<span class="c">// Статусбар: панели, в которые вы потом пишете текст.</span>
+mf.status = <span class="f">goforms.NewStatusStrip</span>(<span class="n">800</span>, <span class="n">24</span>)
+mf.status.<span class="f">SetDock</span>(goforms.DockBottom)
+mf.status.<span class="f">AddPanel</span>(<span class="s">"Ready"</span>)
+mf.status.<span class="f">AddPanel</span>(<span class="s">""</span>)
+mf.<span class="f">AddControl</span>(mf.status)</pre>
+</figure>
+
+<div class="note">
+  <span class="note-title">У обработчика кнопки ToolStrip нет аргументов</span>
+  <p>
+    <code translate="no">AddButton(text, func())</code> принимает голый
+    <code translate="no">func()</code>, а не форму
+    <code translate="no">(sender, e)</code>, которую использует любое другое
+    событие. Дизайнер это знает и генерирует для таких заглушку без параметров —
+    поэтому среди ваших обработчиков встретится один без аргументов.
+  </p>
+</div>
+
+<figure class="code">
+  <figcaption translate="no">Обновление панели статусбара</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">setStatus</span>(panel <span class="k">int</span>, text <span class="k">string</span>) {
+	panels := mf.status.<span class="f">Panels</span>()
+	<span class="k">if</span> panel &lt; <span class="f">len</span>(panels) {
+		panels[panel].<span class="f">SetText</span>(text)
+	}
+}</pre>
+</figure>
+
+<h3>Контекстные меню</h3>
+
+<figure class="code">
+<pre translate="no">menu := <span class="f">goforms.NewContextMenu</span>(
+	<span class="f">goforms.NewMenuItem</span>(<span class="s">"Copy"</span>),
+	<span class="f">goforms.NewMenuItem</span>(<span class="s">"Paste"</span>),
+	<span class="f">goforms.NewMenuSeparator</span>(),
+	<span class="f">goforms.NewMenuItem</span>(<span class="s">"Delete"</span>),
+)
+mf.grid.<span class="f">SetContextMenu</span>(menu)</pre>
+</figure>
+
+<p>
+      Проверьте <code translate="no">ContextMenuSupported()</code> перед назначением меню. У таблицы, <a href="#ListBox"><code translate="no">ListBox</code></a>, <a href="#ListView"><code translate="no">ListView</code></a> и подписей узлов <a href="#TreeView"><code translate="no">TreeView</code></a> правый щелчок сохраняет выделение. У редактора ячейки своё меню. <a href="#recipe/ContextMenu_lists">Пример со списком и деревом</a>. <a href="#recipe/DataGridView_contextMenu">Пример для таблицы</a>.
+</p>
+</section>
+
+<section id="tips-binding" data-group="Элементы и компоновка">
+<h2>Подсказки, привязка данных, картинки</h2>
+
+<p>
+  <a href="#ToolTip"><code translate="no">ToolTip</code></a> - расширитель, как в WinForms: один
+  компонент даёт подсказку любому контролу.
+</p>
+
+<figure class="code">
+<pre translate="no">mf.toolTip1 = <span class="f">goforms.NewToolTip</span>()
+mf.toolTip1.<span class="f">SetToolTip</span>(mf.btnNext, <span class="s">"Next customer"</span>)</pre>
+</figure>
+
+<p>
+  <a href="#BindingSource"><code translate="no">BindingSource</code></a> держит срез записей и позицию;
+  сетка, список или комбобокс показывают записи, а
+  <code translate="no">Bind</code> связывает Text, Checked или Value контрола с
+  полем текущей записи. Подробно - на отдельной странице:
+  <a href="#binding">привязка к записям</a>.
+</p>
+
+<figure class="code">
+<pre translate="no">mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</span>, <span class="s">"Name"</span>)
+mf.lstCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers)
+mf.lstCustomers.<span class="f">SetDisplayMember</span>(<span class="s">"Name"</span>)</pre>
+</figure>
+
+<p>
+  Картинка едет внутри бинарника - встроенная, как форма WinForms хранит
+  картинки в <code translate="no">.resx</code>. Дизайнер так её и пишет, когда
+  вы выбираете файл:
+</p>
+
+<figure class="code">
+<pre translate="no"><span class="c">//go:embed resources/logo.png</span>
+<span class="k">var</span> picLogoImage []<span class="t">byte</span>
+
+mf.picLogo.<span class="f">LoadBytes</span>(<span class="s">"logo.png"</span>, picLogoImage)
+mf.<span class="f">SetIcon</span>(<span class="f">goforms.NewResource</span>(<span class="s">"app.png"</span>, formIcon))</pre>
+</figure>
+
+<figure class="shot">
+  <img src="../assets/app-menu.png" width="900" height="520" alt="Работающая форма Customers с открытым меню File: New customer, Delete customer, разделитель, Export со стрелкой подменю и Quit." loading="lazy" decoding="async">
+  <figcaption>Меню во время работы. Quit в первое меню Fyne добавляет сам.</figcaption>
+</figure>
+</section>
+
+<section id="timer" data-group="Элементы и компоновка">
+<h2>Таймеры и фоновая работа</h2>
+
+<p>
+  <a href="#Timer"><code translate="no">Timer</code></a> повторяет
+  <code translate="no">System.Windows.Forms.Timer</code>: тикает в UI-горутине,
+  поэтому его обработчик может трогать контролы напрямую.
+</p>
+
+<figure class="code">
+<pre translate="no">mf.clock = <span class="f">goforms.NewTimer</span>(<span class="n">1000</span>)  <span class="c">// интервал в миллисекундах</span>
+mf.clock.Tick.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.<span class="f">setStatus</span>(<span class="n">1</span>, <span class="f">time.Now</span>().<span class="f">Format</span>(<span class="s">"15:04:05"</span>))
+})
+mf.clock.<span class="f">Start</span>()
+
+<span class="c">// Остановите его, когда форма закрывается, иначе он продолжит</span>
+<span class="c">// тикать по контролам, которых уже нет.</span>
+mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.clock.<span class="f">Stop</span>()
+})</pre>
+</figure>
+
+<p>
+  Таймер — для периодической работы с интерфейсом. Для одной долгой операции
+  берите горутину и <code translate="no">BeginInvoke</code>, как в разделе
+  <a href="#ui-thread">Правило UI-потока</a>: таймер, сработавший, пока
+  предыдущий тик ещё выполняется, встанет за ним в очередь.
+</p>
+</section>
+
+<section id="participants" data-group="Таблицы и данные">
+<p class="eyebrow">Таблицы и данные</p>
+<h2>Практика с CSV</h2>
+<p>В VS Code выберите <strong>GoForms: Создать проект…</strong> и шаблон <strong>Участники соревнования</strong>. В исходниках GoForms готовый пример запускается из корневой папки.</p>
+<figure class="code"><figcaption>В папке GoForms</figcaption><pre translate="no">go run ./examples/participants</pre></figure>
+<p>Отфильтруйте таблицу по имени. Выберите участника, измените баллы и сохраните. Попробуйте ввести буквы вместо числа. Убедитесь, что запись не испортилась. Экспортируйте список в CSV и снова откройте его.</p><p>Отдельные приёмы с кодом доступны в примерах <a href="#recipe/BindingSource_filter">поиска с сохранением выбора</a>, <a href="#recipe/BindingSource_validation">проверки ввода</a> и <a href="#recipe/DataGridView_batch">загрузки 10 000 строк</a>.</p>
+</section>
+
+<section id="overview" data-group="Таблицы и данные">
+<h2>Таблицы DataGridView</h2>
+<p>Создайте столбцы, заполните строки и свяжите их со срезом структур. Для быстрого перехода откройте <a href="#DataGridView">описание API</a> или <a href="#recipe/BindingSource">пример с привязкой</a>.</p>
+
+<figure class="shot">
+  <img src="../assets/app-dgv-bound.png" width="900" height="520" alt="Работающая форма GoForms: слева сетка клиентов с колонками ID, Name, City, Credit и Active, справа группа Details, где выбранный клиент привязан к текстовым полям, числовому полю и флажку." loading="lazy" decoding="async">
+  <figcaption>Сетка, привязанная к срезу клиентов. Выбор строки двигает источник привязки, и подробности справа идут за ним. Credit выровнен вправо, Active - колонка флажков, ID узкая и только для чтения, а строка со звёздочкой - место, где вводится новый клиент.</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Колонки</strong> бывают текстовыми, флажками и кнопками; у каждой своя ширина или режим размера, выравнивание, «только чтение» и видимость.</li>
+  <li><strong>Ячейки</strong> - строки. При привязке каждая колонка показывает одно поле записи с преобразованием в его тип и обратно.</li>
+  <li><strong>Редактирование</strong> - жест DataGridView: клик выделяет, второй клик (или просто ввод) открывает правку.</li>
+  <li><strong>Добавление и удаление</strong>: строка новой записи внизу и <kbd>Delete</kbd> для выбранной строки - с событиями, которые могут сказать «нет».</li>
+  <li><strong>Дизайнер</strong> правит всё это: кликните по заголовку колонки на холсте - и панель покажет эту колонку.</li>
+</ul>
+</section>
+
+<section id="first" data-group="Таблицы и данные">
+<h2>Первая сетка</h2>
+
+<p>
+  <code translate="no">NewDataGridView</code> принимает заголовки колонок.
+  Строки добавляются строками, по одной на колонку:
+</p>
+
+<figure class="code">
+  <figcaption translate="no">MainForm-designer.go</figcaption>
+<pre translate="no">mf.gridOrders = <span class="f">goforms.NewDataGridView</span>(<span class="s">"Order"</span>, <span class="s">"Customer"</span>, <span class="s">"Total"</span>)
+mf.gridOrders.<span class="f">SetBounds</span>(<span class="n">12</span>, <span class="n">12</span>, <span class="n">480</span>, <span class="n">260</span>)
+mf.<span class="f">AddControl</span>(mf.gridOrders)
+
+<span class="c">// Строки — это строки, по одной на колонку.</span>
+mf.gridOrders.<span class="f">AddRow</span>(<span class="s">"1001"</span>, <span class="s">"Acme Corp"</span>, <span class="s">"1240.00"</span>)
+mf.gridOrders.<span class="f">AddRow</span>(<span class="s">"1002"</span>, <span class="s">"Globex"</span>, <span class="s">"87.50"</span>)</pre>
+</figure>
+
+<p>
+  По умолчанию сетка прокручивается по обеим осям, у неё есть строка
+  заголовков и линии сетки, и каждая ячейка редактируема. Всё, что ниже,
+  меняет что-то из этого.
+</p>
+</section>
+
+<section id="columns" data-group="Таблицы и данные">
+<h2>Колонки</h2>
+
+<p>
+  Колонка - это <code translate="no">*goforms.GridColumn</code>. Если строить
+  сетку в коде, все настройки колонки можно задать сразу:
+</p>
+
+<figure class="code">
+<pre translate="no">grid := <span class="f">goforms.NewDataGridViewColumns</span>([]*goforms.GridColumn{
+	{Name: <span class="s">"id"</span>, Title: <span class="s">"ID"</span>, Hidden: <span class="k">true</span>}, <span class="c">// хранится, но не рисуется</span>
+	{Name: <span class="s">"customer"</span>, Title: <span class="s">"Customer"</span>, SizeMode: goforms.SizeFill, MinWidth: <span class="n">120</span>},
+	{Name: <span class="s">"total"</span>, Title: <span class="s">"Total"</span>, Width: <span class="n">90</span>, Align: goforms.AlignRight, ReadOnly: <span class="k">true</span>},
+	{Name: <span class="s">"paid"</span>, Title: <span class="s">"Paid"</span>, Kind: goforms.GridColumnCheckBox},
+	{Name: <span class="s">"open"</span>, Title: <span class="s">""</span>, Kind: goforms.GridColumnButton, ButtonText: <span class="s">"Open..."</span>},
+})</pre>
+</figure>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Поле</th><th>WinForms</th><th>Значение</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">Name</code></td><td><code translate="no">Name</code></td><td>Ключ, по которому ищут <code translate="no">CellByName</code> и <code translate="no">ColumnByName</code>. На экране не виден.</td></tr>
+    <tr><td><code translate="no">Title</code></td><td><code translate="no">HeaderText</code></td><td>Подпись в строке заголовков.</td></tr>
+    <tr><td><code translate="no">Width</code></td><td><code translate="no">Width</code></td><td>Пиксели, в режиме <code translate="no">SizeFixed</code>.</td></tr>
+    <tr><td><a href="#SizeMode"><code translate="no">SizeMode</code></a></td><td><code translate="no">AutoSizeMode</code></td><td><code translate="no">SizeFixed</code>, <code translate="no">SizeToContent</code> (по самой широкой ячейке) или <code translate="no">SizeFill</code> (доля оставшегося места).</td></tr>
+    <tr><td><code translate="no">MinWidth</code>, <code translate="no">MaxWidth</code></td><td><code translate="no">MinimumWidth</code></td><td>Ограничивают подогнанную и заполняющую ширину.</td></tr>
+    <tr><td><code translate="no">FillWeight</code></td><td><code translate="no">FillWeight</code></td><td>Доля заполняющей колонки среди заполняющих.</td></tr>
+    <tr><td><code translate="no">Align</code></td><td><code translate="no">DefaultCellStyle.Alignment</code></td><td><code translate="no">AlignLeft</code>, <code translate="no">AlignCenter</code>, <code translate="no">AlignRight</code> - ячейки и заголовок.</td></tr>
+    <tr><td><code translate="no">ReadOnly</code></td><td><code translate="no">ReadOnly</code></td><td>Ячейки колонки никогда не открывают редактор.</td></tr>
+    <tr><td><code translate="no">Kind</code></td><td>класс колонки</td><td><code translate="no">GridColumnText</code>, <code translate="no">GridColumnCheckBox</code> или <code translate="no">GridColumnButton</code>.</td></tr>
+    <tr><td><code translate="no">ButtonText</code></td><td><code translate="no">Text</code> + <code translate="no">UseColumnTextForButtonValue</code></td><td>Одна подпись на всех кнопках; пусто - у каждой кнопки текст её ячейки.</td></tr>
+    <tr><td><code translate="no">Hidden</code></td><td><code translate="no">Visible = false</code></td><td>Колонка хранит данные, но не рисуется и не занимает ширину.</td></tr>
+    <tr><td><code translate="no">DataPropertyName</code></td><td><code translate="no">DataPropertyName</code></td><td>Поле привязанной записи, которое показывает колонка.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  У каждого есть сеттер с индексом колонки - их и пишет дизайнер:
+  <code translate="no">SetColumnWidth</code>, <code translate="no">SetColumnSizeMode</code>,
+  <code translate="no">SetColumnAlign</code>, <code translate="no">SetColumnReadOnly</code>,
+  <code translate="no">SetColumnKind</code>, <code translate="no">SetColumnButtonText</code>,
+  <code translate="no">SetColumnHidden</code>, <code translate="no">SetColumnDataPropertyName</code>.
+  <code translate="no">AddColumn</code> добавляет колонку в конец, а
+  <code translate="no">Column(i)</code> возвращает саму колонку.
+</p>
+
+<div class="note">
+  <span class="note-title">Скрытая колонка ничего не перенумеровывает</span>
+  <p>
+    Индексы всегда считают все колонки, видимые и нет. Скрытая колонка
+    <code translate="no">id</code> - способ, которым строка несёт ключ, по
+    которому её загрузили: <code translate="no">CellByName(row, "id")</code>
+    читает её так, будто она на экране. Какие колонки рисуются, говорит
+    <code translate="no">VisibleColumns()</code>.
+  </p>
+</div>
+</section>
+
+<section id="rows" data-group="Таблицы и данные">
+<h2>Строки и ячейки</h2>
+
+<figure class="code">
+<pre translate="no">g := mf.gridOrders
+g.<span class="f">AddRow</span>(<span class="s">"1003"</span>, <span class="s">"Initech"</span>, <span class="s">"3999.99"</span>)
+g.<span class="f">InsertRow</span>(<span class="n">0</span>, <span class="s">"1000"</span>, <span class="s">"Umbrella"</span>, <span class="s">"12.00"</span>) <span class="c">// в самый верх</span>
+g.<span class="f">SetCell</span>(<span class="n">1</span>, <span class="n">2</span>, <span class="s">"88.00"</span>)                    <span class="c">// без CellValueChanged</span>
+g.<span class="f">RemoveRow</span>(<span class="n">3</span>)
+
+n := g.<span class="f">RowCount</span>()
+who := g.<span class="f">Cell</span>(<span class="n">0</span>, <span class="n">1</span>)               <span class="c">// по индексу</span>
+id := g.<span class="f">CellByName</span>(<span class="n">0</span>, <span class="s">"id"</span>)       <span class="c">// по GridColumn.Name - и скрытые тоже</span>
+all := g.<span class="f">Rows</span>()                   <span class="c">// копия: [][]string</span>
+g.<span class="f">Clear</span>()</pre>
+</figure>
+
+<p>
+      При изменении значения из кода <code translate="no">CellValueChanged</code> не срабатывает. Привязанная таблица записывает значение в модель. Для обработки ошибки преобразования используйте <code translate="no">TrySetCell</code>. Событие <code translate="no">RowsChanged</code> сообщает об изменении состава строк.
+    </p>
+    <h3>Загрузить много строк</h3>
+    <p>Если строки уже в <code translate="no">[][]string</code>, вызовите <code translate="no">AddRows(rows...)</code>. При замене всего содержимого отключите промежуточные обновления. У привязанной таблицы меняйте данные через <a href="#BindingSource"><code translate="no">BindingSource</code></a>.</p>
+    <figure class="code">
+      <figcaption translate="no">Go</figcaption>
+      <pre translate="no"><span class="k">func</span> <span class="f">replaceRows</span>(g *<span class="t">goforms.DataGridView</span>, rows [][]<span class="k">string</span>) {
+    g.<span class="f">BeginUpdate</span>()
+    <span class="k">defer</span> g.<span class="f">EndUpdate</span>()
+    g.<span class="f">Clear</span>()
+    g.<span class="f">AddRows</span>(rows...)
+}</pre>
+    </figure>
+    <p>
+      Последний вызов <code translate="no">EndUpdate</code> обновит таблицу и один раз вызовет <code translate="no">RowsChanged</code>, если состав строк изменился. Для больших наборов выбирайте фиксированную высоту и <code translate="no">SizeFixed</code> или <code translate="no">SizeFill</code>. <a href="#recipe/DataGridView_batch">Пример на 10 000 строк</a>.
+</p>
+</section>
+
+<section id="kinds" data-group="Таблицы и данные">
+<h2>Флажки и кнопки</h2>
+
+<p>
+  Ячейки колонки флажков - <code translate="no">"true"</code> или
+  <code translate="no">"false"</code>, нарисованные галочкой, которую
+  пользователь переключает одним кликом. Ячейки колонки кнопок - кнопки, для
+  действий над строкой, которые обычно нужны сетке:
+</p>
+
+<figure class="code">
+<pre translate="no">g.<span class="f">SetColumnKind</span>(<span class="n">3</span>, goforms.GridColumnCheckBox) <span class="c">// "true" / "false"</span>
+g.<span class="f">SetColumnKind</span>(<span class="n">4</span>, goforms.GridColumnButton)
+g.<span class="f">SetColumnButtonText</span>(<span class="n">4</span>, <span class="s">"Open..."</span>) <span class="c">// "" - подпись = текст ячейки</span>
+
+g.CellButtonClick.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e goforms.GridCellEventArgs) {
+	mf.<span class="f">openOrder</span>(g.<span class="f">CellByName</span>(e.Row, <span class="s">"id"</span>))
+})</pre>
+</figure>
+
+<p>
+  У кнопки нет значения, которое можно править, поэтому колонка кнопок
+  никогда не редактируется, а кнопки сетки «только для чтения» продолжают
+  работать - «только чтение» относится к значениям. У строки новой записи
+  кнопок нет: она ещё не строка.
+</p>
+</section>
+
+<section id="sizing" data-group="Таблицы и данные">
+<h2>Ширины, высоты, прокрутка</h2>
+
+<figure class="code">
+<pre translate="no">g.<span class="f">SetAutoSizeColumnsMode</span>(goforms.SizeToContent) <span class="c">// все колонки разом</span>
+
+g.<span class="f">SetColumnWidth</span>(<span class="n">0</span>, <span class="n">56</span>)                      <span class="c">// пиксели; переводит в SizeFixed</span>
+g.<span class="f">SetColumnSizeMode</span>(<span class="n">1</span>, goforms.SizeFill)     <span class="c">// забирает остаток</span>
+g.<span class="f">Column</span>(<span class="n">1</span>).FillWeight = <span class="n">2</span>                   <span class="c">// вдвое больше другой Fill-колонки</span>
+g.<span class="f">SetColumnAlign</span>(<span class="n">3</span>, goforms.AlignRight)      <span class="c">// и заголовок тоже</span>
+
+g.<span class="f">SetRowHeight</span>(<span class="n">28</span>)                           <span class="c">// или:</span>
+g.<span class="f">SetAutoSizeRowsMode</span>(goforms.SizeToContent) <span class="c">// строка по высоте текста</span>
+g.<span class="f">SetScrollBars</span>(goforms.ScrollBarsVertical)  <span class="c">// колонки ужимаются по ширине</span>
+g.<span class="f">SetFrozenColumns</span>(<span class="n">1</span>)                        <span class="c">// не уезжает при прокрутке</span>
+g.<span class="f">SetShowHeader</span>(<span class="k">true</span>)
+g.<span class="f">SetGridLines</span>(<span class="k">true</span>)</pre>
+</figure>
+
+<p>
+  Порядок на каждой раскладке: фиксированные колонки берут свою ширину,
+  подгоняемые - ширину содержимого, а заполняющие делят остаток
+  пропорционально <code translate="no">FillWeight</code>, не опускаясь ниже
+  <code translate="no">MinWidth</code>. Режим колонки, записанный после общего
+  <code translate="no">SetAutoSizeColumnsMode</code>, перекрывает его для этой
+  колонки - именно так их пишет дизайнер.
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th><code translate="no">SetScrollBars</code></th><th>Что происходит, когда содержимое больше</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">ScrollBarsBoth</code></td><td>По умолчанию: естественные размеры, обе полосы прокрутки по мере надобности.</td></tr>
+    <tr><td><code translate="no">ScrollBarsVertical</code></td><td>Колонки вписываются в ширину - её забирают заполняющие колонки или все ужимаются пропорционально до своих минимумов.</td></tr>
+    <tr><td><code translate="no">ScrollBarsHorizontal</code></td><td>Сетка растёт в высоту под все строки, как при <code translate="no">AutoSize</code>.</td></tr>
+    <tr><td><code translate="no">ScrollBarsNone</code></td><td>И то, и другое.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  Холст дизайнера считает ширины колонок тем же кодом, что и работающая
+  сетка (golden-тест держит их в согласии), так что во время проектирования
+  вы видите то, что получите.
+</p>
+</section>
+
+<section id="editing" data-group="Таблицы и данные">
+<h2>Редактирование</h2>
+
+<p>
+  Сетка редактируема, если она сама или колонка не «только для чтения».
+  Правка применяется по мере ввода: к моменту закрытия редактора ячейка - а у
+  привязанной сетки и поле записи - уже содержит текст.
+</p>
+
+<figure class="code">
+<pre translate="no">g.<span class="f">SetReadOnly</span>(<span class="k">false</span>)          <span class="c">// по умолчанию: все ячейки правятся</span>
+g.<span class="f">SetColumnReadOnly</span>(<span class="n">0</span>, <span class="k">true</span>)  <span class="c">// кроме этой колонки</span>
+
+g.CellValueChanged.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e goforms.GridCellValueEventArgs) {
+	log.<span class="f">Printf</span>(<span class="s">"row %d col %d: %q -&gt; %q"</span>, e.Row, e.Col, e.OldValue, e.NewValue)
+})
+
+g.<span class="f">BeginEdit</span>(<span class="n">2</span>, <span class="n">1</span>) <span class="c">// открыть редактор из кода</span>
+g.<span class="f">EndEdit</span>()</pre>
+</figure>
+
+<p>
+  <code translate="no">CellValueChanged</code> срабатывает на каждое изменение
+  пользователя, с текстом до и после. У привязанной сетки текст, который не
+  преобразуется в тип поля (буквы в числовой колонке), возвращается к прежнему.
+</p>
+</section>
+
+<section id="keys" data-group="Таблицы и данные">
+<h2>Мышь и клавиатура</h2>
+
+<p>Что может пользователь работающей сетки:</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Жест</th><th>Что делает</th></tr></thead>
+  <tbody>
+    <tr><td>Клик по ячейке</td><td>Выделяет её (а у привязанной сетки - переводит источник на её запись).</td></tr>
+            <tr><td>Щелчок по выбранной ячейке или <kbd>F2</kbd></td><td>Открывает редактор.</td></tr>
+    <tr><td>Ввод на выделенной ячейке</td><td>Открывает редактор, и введённое заменяет текст - как в WinForms.</td></tr>
+    <tr><td><kbd>Enter</kbd> или <kbd>Escape</kbd></td><td>Закрывает редактор. Правка уже применена.</td></tr>
+    <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Delete</kbd>, <kbd>Backspace</kbd> в редакторе</td><td>Правят его текст: <kbd>Delete</kbd> здесь удаляет символ, а не строку.</td></tr>
+    <tr><td>Стрелки, затем <kbd>Space</kbd></td><td>Двигают клавиатурную подсветку по ячейкам и выделяют подсвеченную.</td></tr>
+    <tr><td>Клик по ячейке-флажку</td><td>Переключает его.</td></tr>
+    <tr><td>Клик по ячейке-кнопке</td><td>Вызывает <code translate="no">CellButtonClick</code>.</td></tr>
+    <tr><td>Ввод в строку со <code>*</code></td><td>Превращает её в новую строку (запись); ниже появляется новая строка <code>*</code>.</td></tr>
+    <tr><td><kbd>Delete</kbd> на выделенной строке</td><td>Удаляет её, если удаление разрешено, - после <code translate="no">UserDeletingRow</code>, которое может отменить.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<figure class="shot">
+  <img src="../assets/app-dgv-newrow.png" width="900" height="520" alt="Сетка клиентов после того, как в строку новой записи ввели нового клиента - Chop-suey Chinese из Bern; под ней новая пустая строка со звёздочкой, у которой открыт редактор ячейки City. Группа Details показывает нового клиента." loading="lazy" decoding="async">
+  <figcaption>Клиент, введённый в строку *: он стал 9-й записью среза, подробности пошли за ним, а следующая строка * готова - её City открыт вторым кликом.</figcaption>
+</figure>
+</section>
+
+<section id="selection" data-group="Таблицы и данные">
+<h2>Выделение</h2>
+
+<figure class="code">
+<pre translate="no">g.<span class="f">SelectCell</span>(<span class="n">4</span>, <span class="n">0</span>)
+row, col := g.<span class="f">SelectedRow</span>(), g.<span class="f">SelectedColumn</span>() <span class="c">// -1, если ничего</span>
+g.<span class="f">ScrollToRow</span>(<span class="n">40</span>)
+g.<span class="f">ClearSelection</span>()
+
+g.SelectionChanged.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e goforms.GridCellEventArgs) {
+	<span class="k">if</span> e.Row &gt;= <span class="n">0</span> {
+		mf.lblStatus.<span class="f">SetText</span>(g.<span class="f">Cell</span>(e.Row, <span class="n">1</span>))
+	}
+})</pre>
+</figure>
+
+<p>
+  Выделение - одна ячейка. <code translate="no">SelectionChanged</code>
+  срабатывает, когда оно сдвигается - на другую строку или колонку, - и с
+  <code translate="no">Row == -1</code>, когда снято.
+  <code translate="no">CellClick</code> срабатывает на каждый клик, сдвинулось
+  выделение или нет.
+</p>
+</section>
+
+<section id="events" data-group="Таблицы и данные">
+<h2>События</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Событие</th><th>Аргумент</th><th>Когда</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">CellClick</code></td><td><a href="#GridCellEventArgs"><code translate="no">GridCellEventArgs</code></a></td><td>Клик по ячейке.</td></tr>
+    <tr><td><code translate="no">SelectionChanged</code></td><td><a href="#GridCellEventArgs"><code translate="no">GridCellEventArgs</code></a></td><td>Сменилась выделенная ячейка; <code translate="no">Row</code> = -1, если ничего не выделено.</td></tr>
+    <tr><td><code translate="no">CellValueChanged</code></td><td><a href="#GridCellValueEventArgs"><code translate="no">GridCellValueEventArgs</code></a></td><td>Пользователь изменил ячейку: <code translate="no">OldValue</code>, <code translate="no">NewValue</code>.</td></tr>
+    <tr><td><code translate="no">CellButtonClick</code></td><td><a href="#GridCellEventArgs"><code translate="no">GridCellEventArgs</code></a></td><td>Нажата ячейка-кнопка.</td></tr>
+    <tr><td><code translate="no">RowsChanged</code></td><td><a href="#EventArgs"><code translate="no">EventArgs</code></a></td><td>Строки добавлены, удалены или заменены.</td></tr>
+    <tr><td><code translate="no">UserAddedRow</code></td><td><a href="#GridRowEventArgs"><code translate="no">GridRowEventArgs</code></a></td><td>Ввод в строку новой записи превратил её в строку.</td></tr>
+    <tr><td><code translate="no">UserDeletingRow</code></td><td><code translate="no">*GridRowCancelEventArgs</code></td><td>Пользователь нажал <kbd>Delete</kbd> на строке. Поставьте <code translate="no">Cancel</code>, чтобы оставить её.</td></tr>
+    <tr><td><code translate="no">UserDeletedRow</code></td><td><a href="#GridRowEventArgs"><code translate="no">GridRowEventArgs</code></a></td><td>Строки (и её записи) больше нет.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+      Используйте <code translate="no">CellClick</code> и <code translate="no">SelectionChanged</code> для ячеек. На поверхности таблицы доступны <code translate="no">KeyDown</code>, <code translate="no">KeyUp</code>, <code translate="no">KeyPress</code> и <code translate="no">MouseUp</code> по правой кнопке. У активного редактора своё меню. <a href="#recipe/DataGridView_contextMenu">Меню выбранной строки</a>.
+</p>
+</section>
+
+<section id="binding" data-group="Таблицы и данные">
+<h2>Привязка к записям</h2>
+
+<p>
+  <a href="#BindingSource"><code translate="no">BindingSource</code></a> держит список записей - срез
+  структур или указателей на структуры - и текущую позицию, и синхронизирует
+  все привязанные к нему контролы. Привязанная сетка показывает строку на
+  каждую запись, а каждая колонка - поле, названное её
+  <code translate="no">DataPropertyName</code>.
+</p>
+
+<div class="compare">
+<figure class="code">
+  <figcaption translate="no">Models/customer.go</figcaption>
+<pre translate="no"><span class="k">package</span> models
+
+<span class="k">type</span> <span class="t">Customer</span> <span class="k">struct</span> {
+	ID     <span class="t">int</span>
+	Name   <span class="t">string</span>
+	City   <span class="t">string</span>
+	Credit <span class="t">float64</span>
+	Active <span class="t">bool</span>
+}</pre>
+</figure>
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="c">// а данные отдаёте вы, когда они есть:</span>
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">MainForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.bsCustomers.<span class="f">SetDataSource</span>(&amp;customers) <span class="c">// *[]models.Customer</span>
+}</pre>
+</figure>
+</div>
+
+<figure class="code">
+  <figcaption translate="no">MainForm-designer.go</figcaption>
+<pre translate="no"><span class="c">// это пишет дизайнер:</span>
+mf.bsCustomers = <span class="f">goforms.NewBindingSource</span>()
+
+mf.gridCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers)
+mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">0</span>, <span class="s">"ID"</span>)
+mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">1</span>, <span class="s">"Name"</span>)
+
+mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</span>, <span class="s">"Name"</span>)
+mf.bsCustomers.<span class="f">Bind</span>(mf.numCredit, <span class="s">"Value"</span>, <span class="s">"Credit"</span>)
+mf.bsCustomers.<span class="f">Bind</span>(mf.chkActive, <span class="s">"Checked"</span>, <span class="s">"Active"</span>)</pre>
+</figure>
+
+<ul>
+  <li>Выбор строки двигает позицию; движение позиции (<code translate="no">MoveNext</code>, <code translate="no">SetPosition</code>) выделяет строку.</li>
+  <li>Изменённая ячейка записывает поле обратно с преобразованием: <code translate="no">string</code>, <code translate="no">bool</code>, все целые и вещественные типы. Текст, который не преобразуется, возвращается.</li>
+  <li>Поля ищутся по имени, поэтому показать можно только экспортируемые.</li>
+  <li>Сетка, где ни одна колонка не называет поле, показывает поле с именем заголовка колонки: колонка <code translate="no">"Name"</code> - поле <code translate="no">Name</code>.</li>
+</ul>
+
+<figure class="code">
+<pre translate="no">mf.bsCustomers.<span class="f">MoveFirst</span>()
+mf.bsCustomers.<span class="f">MovePrevious</span>()
+mf.bsCustomers.<span class="f">MoveNext</span>()
+mf.bsCustomers.<span class="f">MoveLast</span>()
+mf.bsCustomers.<span class="f">SetPosition</span>(<span class="n">3</span>)
+
+c := mf.bsCustomers.<span class="f">Current</span>().(<span class="t">models.Customer</span>) <span class="c">// запись в Position</span>
+n := mf.bsCustomers.<span class="f">Count</span>()
+
+mf.bsCustomers.PositionChanged.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.lblPosition.<span class="f">SetText</span>(fmt.<span class="f">Sprintf</span>(<span class="s">"%d / %d"</span>, mf.bsCustomers.<span class="f">Position</span>()+<span class="n">1</span>, mf.bsCustomers.<span class="f">Count</span>()))
+})
+
+<span class="c">// поменяли срез в коде? покажите:</span>
+customers = <span class="f">append</span>(customers, <span class="t">models.Customer</span>{ID: <span class="n">9</span>, Name: <span class="s">"Wolski"</span>})
+mf.bsCustomers.<span class="f">ResetBindings</span>()</pre>
+</figure>
+
+<p><a href="#ListBox"><code translate="no">ListBox</code></a> и <a href="#ComboBox"><code translate="no">ComboBox</code></a> привязываются так же, показывая по одному полю каждой записи:</p>
+
+<figure class="code">
+<pre translate="no">mf.lstCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers) <span class="c">// по пункту на запись</span>
+mf.lstCustomers.<span class="f">SetDisplayMember</span>(<span class="s">"Name"</span>)
+mf.cmbCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers)
+mf.cmbCustomers.<span class="f">SetDisplayMember</span>(<span class="s">"City"</span>)</pre>
+</figure>
+</section>
+
+<section id="details" data-group="Таблицы и данные">
+<h2>Панель подробностей</h2>
+
+<p>
+  <code translate="no">Bind(контрол, свойство, поле)</code> - это
+  <code translate="no">control.DataBindings.Add</code>: контрол показывает поле
+  текущей записи, а когда пользователь его меняет - записывает обратно, и
+  ячейка сетки меняется вместе с ним. Привязываемые свойства:
+</p>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Свойство</th><th>Контролы</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">Text</code></td><td><a href="#TextBox"><code translate="no">TextBox</code></a>, <a href="#MaskedTextBox"><code translate="no">MaskedTextBox</code></a>, <a href="#RichTextBox"><code translate="no">RichTextBox</code></a>, <a href="#Label"><code translate="no">Label</code></a>, <a href="#LinkLabel"><code translate="no">LinkLabel</code></a></td></tr>
+    <tr><td><code translate="no">Checked</code></td><td><a href="#CheckBox"><code translate="no">CheckBox</code></a>, <a href="#RadioButton"><code translate="no">RadioButton</code></a></td></tr>
+    <tr><td><code translate="no">Value</code></td><td><a href="#NumericUpDown"><code translate="no">NumericUpDown</code></a>, <a href="#TrackBar"><code translate="no">TrackBar</code></a></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  Первый скриншот на этой странице - ровно это: четыре контрола в
+  <em>Details</em> привязаны к тому же источнику, что и сетка, а кнопки
+  <kbd>|&lt;</kbd> <kbd>&lt;</kbd> <kbd>&gt;</kbd> <kbd>&gt;|</kbd> вызывают
+  <code translate="no">MoveFirst</code> … <code translate="no">MoveLast</code>.
+</p>
+</section>
+
+<section id="add-delete" data-group="Таблицы и данные">
+<h2>Добавление и удаление</h2>
+
+<figure class="code">
+<pre translate="no">mf.gridCustomers.<span class="f">SetAllowUserToAddRows</span>(<span class="k">true</span>)    <span class="c">// строка *</span>
+mf.gridCustomers.<span class="f">SetAllowUserToDeleteRows</span>(<span class="k">true</span>) <span class="c">// Delete удаляет выбранную строку</span>
+mf.bsCustomers.<span class="f">SetDataSource</span>(&amp;customers)        <span class="c">// по указателю - срез должен расти</span>
+
+mf.gridCustomers.UserAddedRow.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e goforms.GridRowEventArgs) {
+	customers[e.Row].ID = <span class="f">nextID</span>() <span class="c">// запись уже в срезе</span>
+	mf.bsCustomers.<span class="f">ResetBindings</span>()
+})</pre>
+</figure>
+
+<p>
+  Если добавление разрешено, сетка рисует ещё одну строку, отмеченную
+  <code>*</code>. Первый введённый в неё символ превращает её в строку: у
+  привязанной сетки в срез добавляется запись с нулевыми значениями, введённое
+  поле записывается в неё, остальные ячейки показывают остальные её поля, и
+  срабатывает <code translate="no">UserAddedRow</code>. Ниже появляется новая
+  строка <code>*</code>. Выделение строки <code>*</code> позицию не двигает -
+  это ещё не запись.
+</p>
+
+<p>
+  Если разрешено удаление, <kbd>Delete</kbd> на выделенной строке (не во время
+  правки) вызывает <code translate="no">UserDeletingRow</code>, удаляет строку
+  и её запись, если обработчик не отменил, затем вызывает
+  <code translate="no">UserDeletedRow</code>:
+</p>
+
+<figure class="code">
+  <figcaption translate="no">MainForm.go</figcaption>
+<pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">gridCustomers_UserDeletingRow</span>(sender <span class="k">any</span>, e *goforms.GridRowCancelEventArgs) {
+	<span class="k">if</span> customers[e.Row].Credit &gt; <span class="n">0</span> {
+		e.Cancel = <span class="k">true</span> <span class="c">// должников не удаляем</span>
+	}
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">gridCustomers_UserDeletedRow</span>(sender <span class="k">any</span>, e goforms.GridRowEventArgs) {
+	mf.dirty = <span class="k">true</span>
+}</pre>
+</figure>
+
+<figure class="code">
+<pre translate="no"><span class="c">// то же самое из меню или кнопки:</span>
+<span class="k">if</span> _, err := mf.bsCustomers.<span class="f">AddNew</span>(); err != <span class="k">nil</span> { <span class="c">// нулевая запись в конец</span>
+	<span class="f">goforms.ShowMessageBox</span>(mf.Form, err.<span class="f">Error</span>(), <span class="s">"Customers"</span>, <span class="t">goforms.MessageBoxOK</span>, <span class="t">goforms.MessageBoxError</span>, <span class="k">nil</span>)
+}
+mf.bsCustomers.<span class="f">RemoveAt</span>(mf.bsCustomers.<span class="f">Position</span>())</pre>
+</figure>
+
+<div class="note warn">
+  <span class="note-title">Срез надо отдавать по указателю</span>
+  <p>
+    <a href="#BindingSource"><code translate="no">BindingSource</code></a>, которому дали
+    <code translate="no">customers</code>, держит копию заголовка среза и не
+    может его удлинить, поэтому привязанная к нему сетка не рисует строку
+    <code>*</code>, а <code translate="no">AddNew</code> возвращает ошибку.
+    Отдавайте <code translate="no">&amp;customers</code>. Непривязанная сетка в
+    любом случае добавляет и удаляет обычные строки.
+  </p>
+</div>
+</section>
+
+<section id="designer-add" data-group="Таблица в конструкторе">
+<p class="eyebrow">Таблица в конструкторе</p>
+<h2>Сетка на форме</h2>
+
+<p>
+  На вкладке <strong>Controls</strong> дизайнера <em>DataGridView</em> - в
+  разделе <em>Data</em>, а <em>BindingSource</em> - в <em>Components</em>: места
+  на форме у него нет, поэтому он попадает в лоток под холстом. Кликните или
+  перетащите любой из них на форму.
+</p>
+
+<figure class="shot">
+  <img src="../assets/designer-overview.png" width="1775" height="1000" alt="Дизайнер GoForms в тёмной теме VS Code: на холсте форма Customers с полосой меню, сеткой с колонками и строкой со звёздочкой и группой Details; вкладка Controls со списком контролов; в лотке компонентов внизу menuStrip1, bsCustomers и toolTip1." loading="lazy" decoding="async">
+  <figcaption>Форма с этой страницы в дизайнере. Сетка рисует настоящие колонки настоящей ширины - и строку *, раз добавление разрешено. В лотке - компоненты формы: меню, источник привязки и подсказка.</figcaption>
+</figure>
+
+<p>
+  <strong>Смарт-тег</strong> сетки - маленькая стрелка в её правом верхнем
+  углу - содержит частые задачи: растянуть по контейнеру, добавить колонку,
+  перейти к списку колонок и сделать колонки из типа.
+</p>
+
+<figure class="shot">
+  <img src="../assets/designer-dgv-smarttag.png" width="1180" height="330" alt="Открытый смарт-тег DataGridView Tasks рядом с сеткой на холсте: Dock in Parent Container, Add Column, Edit Columns и Columns from a Type." loading="lazy" decoding="async">
+  <figcaption>DataGridView Tasks.</figcaption>
+</figure>
+</section>
+
+<section id="designer-columns" data-group="Таблица в конструкторе">
+<h2>Список колонок</h2>
+
+<div class="compare">
+<figure class="shot">
+  <img src="../assets/designer-dgv-columns.png" width="535" height="940" alt="Список Columns в панели свойств: строка на колонку с подписью, типом (Text или Checkbox), полем и кнопками шестерёнки, глаза и удаления; ниже свойства самой сетки, где отмечены allowUserToAddRows и allowUserToDeleteRows, а dataSource = bsCustomers." loading="lazy" decoding="async">
+  <figcaption>Список колонок и свойства сетки под ним.</figcaption>
+</figure>
+<div>
+<p>По строке на колонку, по порядку:</p>
+<ul>
+  <li><strong>⠿</strong> - перетащите, чтобы переставить. Сеттеры едут за своей колонкой.</li>
+  <li><strong>Подпись</strong> - текст заголовка.</li>
+  <li><strong>Тип</strong> - Text, Checkbox или Button.</li>
+  <li><strong>Поле</strong> - её <code translate="no">DataPropertyName</code>.</li>
+  <li><strong>⚙</strong> - править колонку целиком (ниже).</li>
+  <li><strong>👁</strong> - скрыть или показать.</li>
+  <li><strong>⌫</strong> - удалить.</li>
+  <li><strong>+ Column</strong> добавляет колонку в конец.</li>
+</ul>
+<p>
+  Под списком - свойства самой сетки: <em>columnsMode</em>, <em>rowsMode</em>,
+  <em>rowHeight</em>, <em>scrollBars</em>, <em>frozenColumns</em>/<em>Rows</em>,
+  <em>gridLines</em>, <em>showHeader</em>, <em>readOnly</em>,
+  <em>allowUserToAddRows</em>, <em>allowUserToDeleteRows</em> и
+  <em>dataSource</em>. Жирное свойство задано в файле; ↺ рядом убирает строку.
+</p>
+</div>
+</div>
+</section>
+
+<section id="designer-column" data-group="Таблица в конструкторе">
+<h2>Колонка целиком</h2>
+
+<p>
+  <strong>Кликните по заголовку колонки на холсте</strong> - или по ⚙ в
+  списке - и панель откроет для неё группу <em>Column</em>, над настройками
+  самой сетки. Заголовок остаётся подсвеченным, пока правится эта колонка;
+  выбор другого контрола её отпускает.
+</p>
+
+<figure class="shot">
+  <img src="../assets/designer-dgv-column.png" width="1775" height="1000" alt="Заголовок колонки Credit подсвечен на холсте, а в панели свойств группа Column 4: Credit с полями HeaderText, ColumnType, DataPropertyName, Width, AutoSizeMode, Alignment = Right, ReadOnly и Visible." loading="lazy" decoding="async">
+  <figcaption>Credit, выбранная по заголовку: выровнена вправо, и холст сразу это показывает.</figcaption>
+</figure>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>В панели</th><th>Пишет</th></tr></thead>
+  <tbody>
+    <tr><td>HeaderText</td><td>Подпись в <code translate="no">NewDataGridView(…)</code></td></tr>
+    <tr><td>ColumnType</td><td><code translate="no">SetColumnKind(i, goforms.GridColumnCheckBox)</code>, а для колонки кнопок ещё <em>Text</em> для <code translate="no">SetColumnButtonText</code></td></tr>
+    <tr><td>DataPropertyName</td><td><code translate="no">SetColumnDataPropertyName(i, "Credit")</code></td></tr>
+    <tr><td>Width</td><td><code translate="no">SetColumnWidth(i, 56)</code> - фиксированная ширина</td></tr>
+    <tr><td>AutoSizeMode</td><td><code translate="no">SetColumnSizeMode(i, goforms.SizeFill)</code>; <em>(the grid's)</em> ничего не пишет</td></tr>
+    <tr><td>Alignment</td><td><code translate="no">SetColumnAlign(i, goforms.AlignRight)</code></td></tr>
+    <tr><td>ReadOnly</td><td><code translate="no">SetColumnReadOnly(i, true)</code></td></tr>
+    <tr><td>Visible</td><td><code translate="no">SetColumnHidden(i, true)</code>, если флажок снят</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>
+  Каждое изменение - одна правка файла дизайнера, отменяемая
+  <kbd>Ctrl</kbd>+<kbd>Z</kbd>, как любая другая, и холст сразу перерисовывает
+  сетку.
+</p>
+</section>
+
+<section id="designer-type" data-group="Таблица в конструкторе">
+<h2>Колонки из типа</h2>
+
+<p>
+  <strong>Columns from a Type…</strong> в смарт-теге показывает структуры,
+  объявленные в вашем проекте. Выберите одну -
+  <code translate="no">models.Customer</code> - и сетка получит по колонке на
+  каждое экспортируемое поле, с его именем в заголовке и привязкой к нему;
+  поле <code translate="no">bool</code> становится колонкой флажков. Это
+  заменяет прежние колонки сетки; дальше донастройте их.
+</p>
+</section>
+
+<section id="designer-binding" data-group="Таблица в конструкторе">
+<h2>Привязка в дизайнере</h2>
+
+<p>
+  Задайте сетке <em>dataSource</em> - источник привязки формы: список
+  предлагает компоненты <a href="#BindingSource"><code translate="no">BindingSource</code></a> этой формы.
+  Тогда у каждого привязываемого контрола (текстового поля, флажка, числового
+  поля) появляется группа <em>(DataBindings)</em>: источник и поле.
+</p>
+
+<div class="compare">
+<figure class="shot">
+  <img src="../assets/designer-binding.png" width="535" height="940" alt="Панель свойств txtName: группа Tool Tips с полем ToolTip on toolTip1 и группа (DataBindings), где Text привязан к bsCustomers, поле Name." loading="lazy" decoding="async">
+  <figcaption>txtName.Text привязан к bsCustomers.Name.</figcaption>
+</figure>
+<figure class="shot">
+  <img src="../assets/designer-tooltip.png" width="535" height="940" alt="Панель свойств btnNext: ToolTip on toolTip1 = Next customer, событие Click привязано к btnNext_Click, рядом Go to и кнопка отвязки." loading="lazy" decoding="async">
+  <figcaption>btnNext: подсказка и привязанный Click.</figcaption>
+</figure>
+</div>
+
+<p>
+  Чего дизайнер не может - так это дать источнику данные: это работа
+  программы, в <code translate="no">Load</code> или там, где данные появляются:
+  <code translate="no">mf.bsCustomers.SetDataSource(&amp;customers)</code>.
+  До тех пор холст показывает ячейки-заглушки.
+</p>
+</section>
+
+<section id="example" data-group="Таблица в конструкторе">
+<h2>Пример целиком</h2>
+
+<p>
+  Форма со всех скриншотов этой страницы - в том виде, в каком её оставил
+  дизайнер. Первый файл - дизайнера, второй пишете вы.
+</p>
+
+<figure class="code">
+  <figcaption translate="no">Forms/MainForm/MainForm-designer.go</figcaption>
+<pre translate="no"><span class="k">package</span> mainform
+
+<span class="k">import</span> <span class="s">"github.com/Go-Forms/GoForms"</span>
+
+<span class="k">type</span> <span class="t">MainForm</span> <span class="k">struct</span> {
+	*<span class="t">goforms.Form</span>
+	menuStrip1    *<span class="t">goforms.MenuStrip</span>
+	bsCustomers   *<span class="t">goforms.BindingSource</span>
+	toolTip1      *<span class="t">goforms.ToolTip</span>
+	gridCustomers *<span class="t">goforms.DataGridView</span>
+	grpDetails    *<span class="t">goforms.GroupBox</span>
+	lblName       *<span class="t">goforms.Label</span>
+	txtName       *<span class="t">goforms.TextBox</span>
+	lblCity       *<span class="t">goforms.Label</span>
+	txtCity       *<span class="t">goforms.TextBox</span>
+	lblCredit     *<span class="t">goforms.Label</span>
+	numCredit     *<span class="t">goforms.NumericUpDown</span>
+	chkActive     *<span class="t">goforms.CheckBox</span>
+	btnFirst      *<span class="t">goforms.Button</span>
+	btnPrev       *<span class="t">goforms.Button</span>
+	btnNext       *<span class="t">goforms.Button</span>
+	btnLast       *<span class="t">goforms.Button</span>
+	lblPosition   *<span class="t">goforms.Label</span>
+}
+
+<span class="k">func</span> <span class="f">NewMainForm</span>() *<span class="t">MainForm</span> {
+	mf := &amp;<span class="t">MainForm</span>{Form: <span class="f">goforms.NewForm</span>(<span class="s">"Customers"</span>, <span class="n">900</span>, <span class="n">520</span>)}
+	mf.<span class="f">initializeComponent</span>()
+	<span class="k">return</span> mf
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">initializeComponent</span>() {
+	mf.<span class="f">SetClientSize</span>(<span class="n">900</span>, <span class="n">520</span>)
+	mf.Load.<span class="f">Handle</span>(mf.MainForm_Load)
+
+	mf.menuStrip1 = <span class="f">goforms.NewMenuStrip</span>(
+		<span class="f">goforms.NewTopMenu</span>(<span class="s">"File"</span>,
+			<span class="f">goforms.NewMenuItem</span>(<span class="s">"New customer"</span>).<span class="f">OnClick</span>(mf.mnuNew_Click),
+			<span class="f">goforms.NewMenuItem</span>(<span class="s">"Delete customer"</span>).<span class="f">OnClick</span>(mf.mnuDelete_Click),
+			<span class="f">goforms.NewMenuSeparator</span>(),
+			<span class="f">goforms.NewMenuItem</span>(<span class="s">"Export"</span>).<span class="f">Add</span>(
+				<span class="f">goforms.NewMenuItem</span>(<span class="s">"CSV..."</span>).<span class="f">OnClick</span>(mf.mnuExportCsv_Click),
+				<span class="f">goforms.NewMenuItem</span>(<span class="s">"JSON..."</span>).<span class="f">SetEnabled</span>(<span class="k">false</span>),
+			),
+		),
+		<span class="f">goforms.NewTopMenu</span>(<span class="s">"View"</span>,
+			<span class="f">goforms.NewMenuItem</span>(<span class="s">"Refresh"</span>).<span class="f">OnClick</span>(mf.mnuRefresh_Click),
+		),
+	)
+	mf.<span class="f">SetMainMenu</span>(mf.menuStrip1)
+
+	mf.bsCustomers = <span class="f">goforms.NewBindingSource</span>()
+
+	mf.toolTip1 = <span class="f">goforms.NewToolTip</span>()
+
+	mf.gridCustomers = <span class="f">goforms.NewDataGridView</span>(<span class="s">"ID"</span>, <span class="s">"Name"</span>, <span class="s">"City"</span>, <span class="s">"Credit"</span>, <span class="s">"Active"</span>)
+	mf.gridCustomers.<span class="f">SetBounds</span>(<span class="n">12</span>, <span class="n">12</span>, <span class="n">560</span>, <span class="n">496</span>)
+	mf.gridCustomers.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorBottom | goforms.AnchorLeft | goforms.AnchorRight)
+	mf.gridCustomers.<span class="f">SetDataSource</span>(mf.bsCustomers)
+	mf.gridCustomers.<span class="f">SetAllowUserToAddRows</span>(<span class="k">true</span>)
+	mf.gridCustomers.<span class="f">SetAllowUserToDeleteRows</span>(<span class="k">true</span>)
+	mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">0</span>, <span class="s">"ID"</span>)
+	mf.gridCustomers.<span class="f">SetColumnWidth</span>(<span class="n">0</span>, <span class="n">56</span>)
+	mf.gridCustomers.<span class="f">SetColumnReadOnly</span>(<span class="n">0</span>, <span class="k">true</span>)
+	mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">1</span>, <span class="s">"Name"</span>)
+	mf.gridCustomers.<span class="f">SetColumnSizeMode</span>(<span class="n">1</span>, goforms.SizeFill)
+	mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">2</span>, <span class="s">"City"</span>)
+	mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">3</span>, <span class="s">"Credit"</span>)
+	mf.gridCustomers.<span class="f">SetColumnAlign</span>(<span class="n">3</span>, goforms.AlignRight)
+	mf.gridCustomers.<span class="f">SetColumnDataPropertyName</span>(<span class="n">4</span>, <span class="s">"Active"</span>)
+	mf.gridCustomers.<span class="f">SetColumnKind</span>(<span class="n">4</span>, goforms.GridColumnCheckBox)
+	mf.gridCustomers.UserDeletingRow.<span class="f">Handle</span>(mf.gridCustomers_UserDeletingRow)
+	mf.<span class="f">AddControl</span>(mf.gridCustomers)
+
+	mf.grpDetails = <span class="f">goforms.NewGroupBox</span>(<span class="s">"Details"</span>, <span class="n">300</span>, <span class="n">250</span>)
+	mf.grpDetails.<span class="f">SetBounds</span>(<span class="n">588</span>, <span class="n">12</span>, <span class="n">300</span>, <span class="n">250</span>)
+	mf.grpDetails.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+
+	mf.lblName = <span class="f">goforms.NewLabel</span>(<span class="s">"Name"</span>)
+	mf.lblName.<span class="f">SetBounds</span>(<span class="n">16</span>, <span class="n">30</span>, <span class="n">70</span>, <span class="n">24</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.lblName)
+
+	mf.txtName = <span class="f">goforms.NewTextBox</span>()
+	mf.txtName.<span class="f">SetBounds</span>(<span class="n">92</span>, <span class="n">26</span>, <span class="n">190</span>, <span class="n">32</span>)
+	mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</span>, <span class="s">"Name"</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.txtName)
+
+	mf.lblCity = <span class="f">goforms.NewLabel</span>(<span class="s">"City"</span>)
+	mf.lblCity.<span class="f">SetBounds</span>(<span class="n">16</span>, <span class="n">74</span>, <span class="n">70</span>, <span class="n">24</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.lblCity)
+
+	mf.txtCity = <span class="f">goforms.NewTextBox</span>()
+	mf.txtCity.<span class="f">SetBounds</span>(<span class="n">92</span>, <span class="n">70</span>, <span class="n">190</span>, <span class="n">32</span>)
+	mf.bsCustomers.<span class="f">Bind</span>(mf.txtCity, <span class="s">"Text"</span>, <span class="s">"City"</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.txtCity)
+
+	mf.lblCredit = <span class="f">goforms.NewLabel</span>(<span class="s">"Credit"</span>)
+	mf.lblCredit.<span class="f">SetBounds</span>(<span class="n">16</span>, <span class="n">118</span>, <span class="n">70</span>, <span class="n">24</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.lblCredit)
+
+	mf.numCredit = <span class="f">goforms.NewNumericUpDown</span>(<span class="n">0</span>, <span class="n">100000</span>, <span class="n">0</span>)
+	mf.numCredit.<span class="f">SetBounds</span>(<span class="n">92</span>, <span class="n">114</span>, <span class="n">190</span>, <span class="n">32</span>)
+	mf.bsCustomers.<span class="f">Bind</span>(mf.numCredit, <span class="s">"Value"</span>, <span class="s">"Credit"</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.numCredit)
+
+	mf.chkActive = <span class="f">goforms.NewCheckBox</span>(<span class="s">"Active customer"</span>)
+	mf.chkActive.<span class="f">SetBounds</span>(<span class="n">92</span>, <span class="n">158</span>, <span class="n">190</span>, <span class="n">28</span>)
+	mf.bsCustomers.<span class="f">Bind</span>(mf.chkActive, <span class="s">"Checked"</span>, <span class="s">"Active"</span>)
+	mf.grpDetails.<span class="f">AddControl</span>(mf.chkActive)
+	mf.<span class="f">AddControl</span>(mf.grpDetails)
+
+	mf.btnFirst = <span class="f">goforms.NewButton</span>(<span class="s">"|&lt;"</span>)
+	mf.btnFirst.<span class="f">SetBounds</span>(<span class="n">588</span>, <span class="n">276</span>, <span class="n">52</span>, <span class="n">32</span>)
+	mf.btnFirst.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+	mf.btnFirst.Click.<span class="f">Handle</span>(mf.btnFirst_Click)
+	mf.toolTip1.<span class="f">SetToolTip</span>(mf.btnFirst, <span class="s">"First customer"</span>)
+	mf.<span class="f">AddControl</span>(mf.btnFirst)
+
+	mf.btnPrev = <span class="f">goforms.NewButton</span>(<span class="s">"&lt;"</span>)
+	mf.btnPrev.<span class="f">SetBounds</span>(<span class="n">646</span>, <span class="n">276</span>, <span class="n">52</span>, <span class="n">32</span>)
+	mf.btnPrev.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+	mf.btnPrev.Click.<span class="f">Handle</span>(mf.btnPrev_Click)
+	mf.toolTip1.<span class="f">SetToolTip</span>(mf.btnPrev, <span class="s">"Previous customer"</span>)
+	mf.<span class="f">AddControl</span>(mf.btnPrev)
+
+	mf.btnNext = <span class="f">goforms.NewButton</span>(<span class="s">"&gt;"</span>)
+	mf.btnNext.<span class="f">SetBounds</span>(<span class="n">778</span>, <span class="n">276</span>, <span class="n">52</span>, <span class="n">32</span>)
+	mf.btnNext.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+	mf.btnNext.Click.<span class="f">Handle</span>(mf.btnNext_Click)
+	mf.toolTip1.<span class="f">SetToolTip</span>(mf.btnNext, <span class="s">"Next customer"</span>)
+	mf.<span class="f">AddControl</span>(mf.btnNext)
+
+	mf.btnLast = <span class="f">goforms.NewButton</span>(<span class="s">"&gt;|"</span>)
+	mf.btnLast.<span class="f">SetBounds</span>(<span class="n">836</span>, <span class="n">276</span>, <span class="n">52</span>, <span class="n">32</span>)
+	mf.btnLast.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+	mf.btnLast.Click.<span class="f">Handle</span>(mf.btnLast_Click)
+	mf.toolTip1.<span class="f">SetToolTip</span>(mf.btnLast, <span class="s">"Last customer"</span>)
+	mf.<span class="f">AddControl</span>(mf.btnLast)
+
+	mf.lblPosition = <span class="f">goforms.NewLabel</span>(<span class="s">"0 / 0"</span>)
+	mf.lblPosition.<span class="f">SetBounds</span>(<span class="n">704</span>, <span class="n">280</span>, <span class="n">68</span>, <span class="n">24</span>)
+	mf.lblPosition.<span class="f">SetAnchor</span>(goforms.AnchorTop | goforms.AnchorRight)
+	mf.<span class="f">AddControl</span>(mf.lblPosition)
+}</pre>
+</figure>
+
+<figure class="code">
+  <figcaption translate="no">Forms/MainForm/MainForm.go</figcaption>
+<pre translate="no"><span class="k">package</span> mainform
+
+<span class="k">import</span> (
+	<span class="s">"fmt"</span>
+
+	<span class="s">"github.com/Go-Forms/GoForms"</span>
+
+	<span class="s">"example.com/customers/Models"</span>
+)
+
+<span class="c">// customers - то, что показывает сетка. Источник привязки держит указатель</span>
+<span class="c">// на срез, поэтому строка новой записи может дописывать в него, а Delete -</span>
+<span class="c">// удалять из него.</span>
+<span class="k">var</span> customers = []<span class="t">models.Customer</span>{
+	{ID: <span class="n">1</span>, Name: <span class="s">"Alfreds Futterkiste"</span>, City: <span class="s">"Berlin"</span>, Credit: <span class="n">12500</span>, Active: <span class="k">true</span>},
+	{ID: <span class="n">2</span>, Name: <span class="s">"Ana Trujillo Emparedados"</span>, City: <span class="s">"México D.F."</span>, Credit: <span class="n">3400</span>, Active: <span class="k">true</span>},
+	{ID: <span class="n">3</span>, Name: <span class="s">"Antonio Moreno Taquería"</span>, City: <span class="s">"México D.F."</span>, Credit: <span class="n">0</span>, Active: <span class="k">false</span>},
+	{ID: <span class="n">4</span>, Name: <span class="s">"Around the Horn"</span>, City: <span class="s">"London"</span>, Credit: <span class="n">8900.5</span>, Active: <span class="k">true</span>},
+	{ID: <span class="n">5</span>, Name: <span class="s">"Berglunds snabbköp"</span>, City: <span class="s">"Luleå"</span>, Credit: <span class="n">21000</span>, Active: <span class="k">true</span>},
+	{ID: <span class="n">6</span>, Name: <span class="s">"Blauer See Delikatessen"</span>, City: <span class="s">"Mannheim"</span>, Credit: <span class="n">640</span>, Active: <span class="k">false</span>},
+	{ID: <span class="n">7</span>, Name: <span class="s">"Blondel père et fils"</span>, City: <span class="s">"Strasbourg"</span>, Credit: <span class="n">15300</span>, Active: <span class="k">true</span>},
+	{ID: <span class="n">8</span>, Name: <span class="s">"Bólido Comidas preparadas"</span>, City: <span class="s">"Madrid"</span>, Credit: <span class="n">2200</span>, Active: <span class="k">true</span>},
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">MainForm_Load</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.bsCustomers.<span class="f">SetDataSource</span>(&amp;customers)
+	mf.bsCustomers.PositionChanged.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) { mf.<span class="f">showPosition</span>() })
+	mf.bsCustomers.ListChanged.<span class="f">Handle</span>(<span class="k">func</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) { mf.<span class="f">showPosition</span>() })
+	mf.<span class="f">showPosition</span>()
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">showPosition</span>() {
+	mf.lblPosition.<span class="f">SetText</span>(fmt.<span class="f">Sprintf</span>(<span class="s">"%d / %d"</span>, mf.bsCustomers.<span class="f">Position</span>()+<span class="n">1</span>, mf.bsCustomers.<span class="f">Count</span>()))
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">gridCustomers_UserDeletingRow</span>(sender <span class="k">any</span>, e *goforms.GridRowCancelEventArgs) {
+	<span class="k">if</span> customers[e.Row].Credit &gt; <span class="n">0</span> {
+		e.Cancel = <span class="k">true</span> <span class="c">// должников не удаляем</span>
+	}
+}
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnFirst_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) { mf.bsCustomers.<span class="f">MoveFirst</span>() }
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnPrev_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
+	mf.bsCustomers.<span class="f">MovePrevious</span>()
+}
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnNext_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) { mf.bsCustomers.<span class="f">MoveNext</span>() }
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnLast_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) { mf.bsCustomers.<span class="f">MoveLast</span>() }
+
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">mnuNew_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) { mf.bsCustomers.<span class="f">AddNew</span>() }
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">mnuDelete_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {
+	mf.bsCustomers.<span class="f">RemoveAt</span>(mf.bsCustomers.<span class="f">Position</span>())
+}
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">mnuExportCsv_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>) {}
+<span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">mnuRefresh_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.EventArgs</span>)   { mf.bsCustomers.<span class="f">ResetBindings</span>() }</pre>
+</figure>
+
+<figure class="shot">
+  <img src="../assets/app-tooltip.png" width="900" height="520" alt="Работающая форма, указатель над кнопкой  loading="lazy" decoding="async">, показана подсказка Next customer." loading="lazy">
+  <figcaption>Подсказка, заданная в дизайнере, во время работы.</figcaption>
+</figure>
+</section>
+
+<section id="traps" data-group="Таблица в конструкторе">
+<h2>Ошибки при работе с таблицей</h2>
+
+<h3>У привязанной сетки нет строки <code>*</code></h3>
+<p>Источнику отдали срез по значению. Передайте указатель: <code translate="no">SetDataSource(&amp;customers)</code>.</p>
+
+<h3>Колонка пустая</h3>
+<p>Её <code translate="no">DataPropertyName</code> не называет экспортируемого поля записи - проверьте написание и то, что поле начинается с заглавной буквы.</p>
+
+<h3>Изменения из кода не видны</h3>
+<p>Сетка показывает записи такими, какими они были при привязке. Изменив срез сами, вызовите <code translate="no">ResetBindings()</code> - как в WinForms.</p>
+
+<h3>Введённое число откатилось</h3>
+<p>Текст не преобразовался в тип поля - <code translate="no">"12,5"</code> в <code translate="no">float64</code>. Ячейка возвращается к значению записи.</p>
+
+<h3><code translate="no">SetCell</code> не вызвал событие</h3>
+<p>Так задумано: <code translate="no">CellValueChanged</code> - для правок пользователя, чтобы обработчик, пишущий ячейки, не вызывал сам себя.</p>
+
+<h3>Delete удалил символ, а не строку</h3>
+<p>Был открыт редактор. <kbd>Enter</kbd> закрывает его, и тогда <kbd>Delete</kbd> относится к строке.</p>
+</section>
+
+<section id="csharp-map" data-group="Переход с WinForms">
+<p class="eyebrow">Переход с WinForms</p>
+<h2>C# и Go рядом</h2>
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>WinForms</th><th>GoForms</th></tr></thead>
+  <tbody>
+    <tr><td><code translate="no">class MainForm : Form</code></td><td><code translate="no">type MainForm struct { *goforms.Form }</code></td></tr>
+    <tr><td><code translate="no">this</code></td><td><code translate="no">mf.Form</code>, где ожидается <code translate="no">*Form</code></td></tr>
+    <tr><td><code translate="no">Location</code> + <code translate="no">Size</code></td><td><code translate="no">SetBounds(x, y, w, h)</code></td></tr>
+    <tr><td><code translate="no">btn.Click += Handler</code></td><td><code translate="no">btn.Click.Handle(handler)</code></td></tr>
+    <tr><td><code translate="no">void H(object s, EventArgs e)</code></td><td><code translate="no">func H(sender any, e goforms.EventArgs)</code></td></tr>
+    <tr><td><code translate="no">Controls.Add(c)</code></td><td><code translate="no">AddControl(c)</code></td></tr>
+    <tr><td><code translate="no">form.Show()</code></td><td><code translate="no">form.Show()</code></td></tr>
+        <tr><td><code translate="no">form.ShowDialog()</code></td><td><code translate="no">form.ShowDialogAsync(done)</code></td></tr>
+    <tr><td><code translate="no">DialogResult = OK; Close()</code></td><td><code translate="no">CloseWithResult(goforms.DialogOK)</code></td></tr>
+    <tr><td><code translate="no">MessageBox.Show(...)</code> возвращает значение</td><td><code translate="no">ShowMessageBox(..., func(r DialogResult))</code> вызывает колбэк</td></tr>
+    <tr><td><code translate="no">e.Cancel = true</code> в <code translate="no">FormClosing</code></td><td>то же самое, на <code translate="no">*goforms.CancelEventArgs</code></td></tr>
+    <tr><td><code translate="no">Invoke</code> / <code translate="no">BeginInvoke</code></td><td><code translate="no">form.BeginInvoke(func(){ … })</code></td></tr>
+    <tr><td><code translate="no">Anchor = Top | Right</code></td><td><code translate="no">SetAnchor(goforms.AnchorTop | goforms.AnchorRight)</code></td></tr>
+    <tr><td><code translate="no">Dock = DockStyle.Fill</code></td><td><code translate="no">SetDock(goforms.DockFill)</code></td></tr>
+    <tr><td><code translate="no">Application.Run(new MainForm())</code></td><td><code translate="no">goforms.Run(NewMainForm().Form)</code></td></tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section id="winforms" data-group="Переход с WinForms">
+<h2>Имена WinForms и GoForms</h2>
+<p>Найдите привычное свойство или событие слева и откройте соответствующий метод справа. Учитывайте различия в аргументах и порядке вызовов.</p>
+<div class="table-wrap" id="equivalents"></div>
+</section>
+
+<section id="gotchas" data-group="Переход с WinForms">
+<h2>Частые ошибки</h2>
+
+<h3>ShowDialog из обработчика даёт дедлок</h3>
+<p>
+  Самая дорогая по времени, потому что ошибки нет — окно просто встаёт.
+  См. <a href="#ui-thread">Правило UI-потока</a>. Если форма замирает на клике,
+  сначала читайте обработчик этого клика.
+</p>
+
+<h3><code translate="no">.Handle</code> добавляет, но никогда не заменяет</h3>
+<p>
+  Привязали тот же обработчик дважды — он выполнится дважды, а
+  <code translate="no">-=</code> не существует. В designer-файле об этом
+  позаботились: повторная привязка переписывает строку. Но код, который
+  привязывает события в цикле или в методе, способном выполниться не один раз,
+  будет накапливать обработчики.
+</p>
+
+<h3>Работайте в <code translate="no">Load</code>, а не в конструкторе</h3>
+<p>
+  <code translate="no">NewMainForm()</code> возвращается до того, как окно
+  появится. Заполнение списков, измерения и вообще всё, что трогает окно, —
+  в обработчик <code translate="no">Load</code>.
+</p>
+
+<h3>Пристыкованный контрол игнорирует свои границы</h3>
+<p>
+  <code translate="no">SetBounds</code> на контроле, у которого
+  <code translate="no">Dock</code> отличен от <code translate="no">DockNone</code>,
+  не меняет ничего видимого — это правильное поведение, такое же, как в
+  WinForms. Если контрол не двигается, проверьте его Dock.
+</p>
+
+<h3>Порядок докинга — это порядок добавления</h3>
+<p>
+  Два пристыкованных соседа спорят за угол, и выигрывает добавленный первым.
+  Поменять победителя можно, переставив вызовы
+  <code translate="no">AddControl</code>.
+</p>
+
+<h3>Координаты ребёнка отсчитываются от родителя</h3>
+<p>
+  Контрол в <code translate="no">(0, 0)</code> на Panel сидит в левом верхнем
+  углу панели, а не формы. Перенос контрола между контейнерами в дизайнере
+  сохраняет его позицию внутри нового родителя — обычно это то, чего вы хотите,
+  и изредка неожиданно.
+</p>
+
+<h3>Сгенерированный designer-файл — не место для логики</h3>
+<p>
+  Он перегенерируется. Всё, что не описано в каталоге, выживает, но класть
+  туда бизнес-логику — значит бороться с инструментом: второй файл существует
+  ровно для того, чтобы этого не приходилось делать.
+</p>
+
+<h3>Останавливайте таймеры в <code translate="no">Closed</code></h3>
+<p>
+  Таймер переживает форму, которая его создала, и продолжает бить по
+  контролам, которых уже нет.
+</p>
+
+    <h3>Передайте в фоновую задачу копию результата</h3>
+    <p>Прочитайте данные из диалога в функции, переданной в <code translate="no">ShowDialogAsync</code>. В горутине используйте копию. См. <a href="#passing-data">передачу данных между формами</a>.</p>
+</section>
+
+<section id="links" data-group="Переход с WinForms">
+<h2>Куда дальше</h2>
+<ul>
+  <li><a href="https://github.com/Go-Forms/GoFormsShowcase">GoFormsShowcase</a> — по форме на тему с живым логом событий. Любое утверждение с этой страницы можно проверить запуском.</li>
+  <li><a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Справочная документация</a> — контролы, раскладка, события и дизайнер, подробнее по каждой теме.</li>
+  <li><a href="https://github.com/Go-Forms/GoForms/issues">Issues</a> — если что-то здесь окажется неверным.</li>
+</ul>
+</section>
+
+    </div>
+    <section id="api" class="directory">
+      <h2>Справочник API</h2>
+      <p>Раскройте тип, чтобы увидеть его конструкторы, свойства и события. Нажмите на имя метода, чтобы получить прямую ссылку.</p>
+      <div id="types"></div>
+      <noscript>Для поиска и просмотра API включите JavaScript. Руководство выше доступно без него.</noscript>
+    </section>
+    <section id="examples" class="directory">
+      <h2>Примеры программ</h2>
+      <p>Выберите задачу и скопируйте программу целиком или только код для формы.</p>
+      <div id="recipes"></div>
+    </section>
+    <a class="back" href="#home">↑ В начало документации</a>
   </main>
-  <nav id="outline" aria-label="На этой странице"></nav>
+  <nav id="outline" aria-label="В этом разделе"></nav>
 </div>
 <div id="feedback" role="status" aria-live="polite"></div>
 </body>

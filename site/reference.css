@@ -149,3 +149,92 @@
   #content .source, #content .source * { background: white; color: black; }
   .api-line { break-inside: avoid; }
 }
+
+/* Continuous guide. Keep long technical names and code within the reading column. */
+.reference { --rail: 260px; --aside: 194px; --gutter: clamp(24px, 3.3vw, 54px); }
+.bar-content, .ref-layout { max-width: 1460px; }
+.ref-brand:hover, .choices a:hover { text-decoration: none; }
+.bar-links a { color: var(--ink-soft); font-weight: 550; }
+#language { padding: .3em .6em; border-radius: 6px; border: 1px solid var(--line); font-size: 13px; }
+#catalog > strong, .eyebrow {
+  display: block; font-size: 11px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .095em; color: var(--ink-faint);
+}
+#catalog > strong { margin: 0 10px 10px; }
+#catalog details[open] > summary { color: var(--accent-ink); }
+#catalog details a { margin-left: 9px; border-left: 2px solid var(--line); padding: 5px 8px 5px 14px; border-radius: 0 6px 6px 0; }
+#catalog details a[aria-current] { border-color: var(--accent); }
+#outline { overflow-wrap: anywhere; }
+#outline hr { border: 0; border-top: 1px solid var(--line); margin: 16px 10px; }
+#outline a[aria-current] { color: var(--accent-ink); font-weight: 650; }
+#matches a { grid-template-columns: minmax(0, 1fr) auto; }
+#content { overflow-wrap: anywhere; font-size: 16px; line-height: 1.65; }
+#content :is(section,.entry,.api-line) { scroll-margin-block-start: calc(var(--bar) + 10px); }
+#content :where(section,.entry,div,h2,h3,h4):focus { outline: none; }
+#home h1 { margin-top: 0; }
+#content section { padding: 32px 0; border-top: 1px solid var(--line); }
+#content section > h2 { font-size: clamp(23px, 2.2vw, 29px); margin: 0 0 .65em; }
+#content .eyebrow { margin-top: 0; margin-bottom: 5px; color: var(--accent-ink); font-size: 12px; }
+#content .jump-list { margin: 18px 0 30px; }
+#content .choices { margin-block: 16px; }
+#content .choices a { display: flex; flex-direction: column; justify-content: center; }
+#content .choices b { font-size: 16px; }
+#content .choices small { font-size: 14px; }
+#guide a { text-decoration: underline; text-underline-offset: .18em; }
+#guide a:hover { text-decoration-thickness: 2px; }
+#guide pre { font-size: 14px; }
+#guide .code { margin: 16px 0 21px; border-radius: 10px; box-shadow: none; }
+#guide figure.code figcaption { display: flex; gap: 8px; align-items: center; justify-content: space-between; min-height: 40px; padding: 4px 10px 4px 16px; color: var(--ink-soft); flex-wrap: wrap; }
+#guide figure.code button { margin-left: auto; font: 550 12px/1.4 "Segoe UI", sans-serif; padding: 5px 9px; }
+#guide .compare > * { min-width: 0; }
+#guide img { max-width: 100%; height: auto; }
+#content .directory h3 { margin: 36px 0 9px; font-size: 20px; }
+.entry { border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--bar) + 12px); }
+.entry > summary {
+  display: grid; grid-template-columns: 16px minmax(0, 45%) 1fr; gap: 12px;
+  align-items: baseline; list-style: none; padding: 11px 8px; cursor: pointer;
+}
+.entry > summary::-webkit-details-marker { display: none; }
+.entry > summary::before { content: ''; width: 7px; height: 7px; border: solid var(--ink-faint); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(-45deg); }
+.entry[open] > summary::before { transform: translate(2px, -4px) rotate(45deg); border-color: var(--accent); }
+.entry > summary:hover, .entry[open] > summary { background: var(--bg-sunken); border-radius: 7px; }
+.entry > summary b { font-family: Consolas, monospace; color: var(--accent-ink); }
+.entry > summary span { color: var(--ink-soft); font-size: 14px; }
+.entry-body { padding: 12px 0 28px 20px; }
+#content .entry-body h4 { font-size: 19px; margin: 24px 0 8px; }
+#content .entry-body .choices a { padding-block: 12px; }
+#recipes .entry > summary { grid-template-columns: 16px 1fr auto; }
+#recipes .entry > summary b { font: inherit; font-weight: 600; }
+.api-line { font-size: 15px; }
+.api-line > code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cli > summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; }
+.back { display: inline-block; margin-top: 20px; }
+@media (max-width: 1190px) {
+  .reference { --rail: 225px; --gutter: 23px; }
+}
+@media (max-width: 650px) {
+  #matches a { grid-template-columns: minmax(0,1fr); }
+  #content { font-size: 15px; }
+  #guide pre { font-size: 13px; padding: 12px; tab-size: 2; }
+  #guide figure.code figcaption { font-size: 12px; padding-left: 12px; }
+  #content section { padding-block: 22px; }
+  .entry > summary, #recipes .entry > summary { grid-template-columns: 14px 1fr; gap: 1px 5px; }
+  .entry > summary span { grid-column: 2; }
+  .entry-body { padding: 8px 0 16px; }
+  .jump-list a { font-size: 13px; }
+  .ref-brand { gap: 5px; }
+  .ref-brand span { display: none; }
+  #browse { padding-inline: 8px; }
+}
+@media (max-width: 365px) {
+  .ref-brand img { display: none; }
+  .bar-content, .ref-layout { width: calc(100% - 24px); }
+  .bar-links { gap: 4px; }
+}
+@media print {
+  .ref-layout { display: block; }
+  #guide figure.code button, #feedback, .back { display: none; }
+  #guide pre { white-space: pre-wrap; color: black; background: white; }
+  #guide pre * { color: black; }
+  #content h2, #content h3 { break-after: avoid; }
+}

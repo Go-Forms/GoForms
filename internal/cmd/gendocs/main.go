@@ -21,8 +21,10 @@ import (
 )
 
 const destination = "site/api-data.js"
+const englishDestination = "site/api-en.js"
 
 type api struct {
+	Language string                     `json:"language,omitempty"`
 	Types    map[string]*page           `json:"types"`
 	Examples map[string]recipes.Example `json:"examples"`
 	Usage    map[string][]string        `json:"usage"`
@@ -45,6 +47,7 @@ type description struct {
 }
 
 type member struct {
+	doc         string
 	Name        string `json:"name"`
 	Kind        string `json:"kind"`
 	Signature   string `json:"sig"`
@@ -53,11 +56,21 @@ type member struct {
 }
 
 func main() {
-	out := flag.String("out", destination, "output JavaScript file")
+	out := flag.String("out", "", "output JavaScript file")
+	lang := flag.String("lang", "ru", "documentation language (ru or en)")
 	bundle := flag.String("bundle", "", "write the complete offline reference to one HTML file")
 	check := flag.Bool("check", false, "fail if the published index is stale")
 	inventory := flag.Bool("inventory", false, "list public identifiers without Russian descriptions")
 	flag.Parse()
+	if *lang != "en" && *lang != "ru" {
+		must(fmt.Errorf("unknown language %q", *lang))
+	}
+	if *out == "" {
+		*out = destination
+		if *lang == "en" {
+			*out = englishDestination
+		}
+	}
 	index, err := collect(".")
 	must(err)
 	if *inventory {
@@ -68,6 +81,9 @@ func main() {
 	}
 	if todo := missing(index); len(todo) > 0 {
 		must(fmt.Errorf("undocumented API:\n%s", strings.Join(todo, "\n")))
+	}
+	if *lang == "en" {
+		must(index.english())
 	}
 	must(index.indexExamples("."))
 	var data []byte
@@ -147,8 +163,8 @@ func (a *api) at(name string) *page {
 	return a.Types[name]
 }
 
-func (p *page) add(name, kind, sig string) {
-	p.Members = append(p.Members, member{Name: name, Kind: kind, Signature: sig})
+func (p *page) add(name, kind, sig string, comments ...*ast.CommentGroup) {
+	p.Members = append(p.Members, member{Name: name, Kind: kind, Signature: sig, doc: paragraph(comments...)})
 }
 
 func (a *api) addType(spec *ast.TypeSpec, file string) {
@@ -171,7 +187,7 @@ func (a *api) addType(spec *ast.TypeSpec, file string) {
 					continue
 				}
 				decl := render(f.Type)
-				m := member{Name: field.Name, Kind: "field", Signature: field.Name + " " + decl}
+				m := member{doc: paragraph(f.Doc, f.Comment), Name: field.Name, Kind: "field", Signature: field.Name + " " + decl}
 				if strings.HasPrefix(decl, "Event[") {
 					m.Kind = "event"
 					m.Arg = strings.TrimSuffix(strings.TrimPrefix(decl, "Event["), "]")
@@ -184,7 +200,7 @@ func (a *api) addType(spec *ast.TypeSpec, file string) {
 		for _, f := range typ.Methods.List {
 			for _, method := range f.Names {
 				if method.IsExported() {
-					p.add(method.Name, "method", method.Name+strings.TrimPrefix(render(f.Type), "func"))
+					p.add(method.Name, "method", method.Name+strings.TrimPrefix(render(f.Type), "func"), f.Doc, f.Comment)
 				}
 			}
 		}
@@ -214,7 +230,7 @@ func (a *api) addFunc(f *ast.FuncDecl) {
 			owner, kind = name, "factory"
 		}
 	}
-	a.at(owner).add(f.Name.Name, kind, f.Name.Name+strings.TrimPrefix(render(f.Type), "func"))
+	a.at(owner).add(f.Name.Name, kind, f.Name.Name+strings.TrimPrefix(render(f.Type), "func"), f.Doc)
 }
 
 func (a *api) addDecl(g *ast.GenDecl, file string) {
@@ -237,7 +253,7 @@ func (a *api) addDecl(g *ast.GenDecl, file string) {
 				if id.Name == "AnchorDefault" {
 					owner = "AnchorStyle"
 				}
-				a.at(owner).add(id.Name, g.Tok.String(), id.Name+" "+owner)
+				a.at(owner).add(id.Name, g.Tok.String(), id.Name+" "+owner, v.Doc, v.Comment)
 			}
 		}
 	}
