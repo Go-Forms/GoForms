@@ -2,6 +2,7 @@ package goforms
 
 import (
 	"testing"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -164,18 +165,13 @@ func TestContextMenuWorksWhereTheOverlayDoes(t *testing.T) {
 	}
 }
 
-// TestCompositeControlsReportNoContextMenuSupport pins the honest half of
-// the trade: controls whose widget delegates to children carry no overlay,
-// so SetContextMenu cannot work on them and says so rather than silently
-// doing nothing.
+// Controls without a secondary-click handler report that limitation.
 func TestCompositeControlsReportNoContextMenuSupport(t *testing.T) {
 	test.NewApp()
 
 	for name, c := range map[string]Control{
-		"ListBox":        NewListBox("a"),
-		"TreeView":       NewTreeView(),
+		"MonthCalendar":  NewMonthCalendar(time.Now()),
 		"CheckedListBox": NewCheckedListBox("a"),
-		"DataGridView":   NewDataGridView("A"),
 	} {
 		type supporter interface{ ContextMenuSupported() bool }
 		s, ok := c.(supporter)
@@ -183,8 +179,36 @@ func TestCompositeControlsReportNoContextMenuSupport(t *testing.T) {
 			t.Fatalf("%s should expose ContextMenuSupported", name)
 		}
 		if s.ContextMenuSupported() {
-			t.Errorf("%s has no overlay, so it cannot show a context menu", name)
+			t.Errorf("%s should leave context menus to its internal controls", name)
 		}
+	}
+}
+
+func TestGridContextMenuPreservesSelection(t *testing.T) {
+	g := visibleGrid(t)
+	g.AddRows([]string{"1"}, []string{"2"})
+	g.SelectCell(1, 0)
+	if !g.ContextMenuSupported() {
+		t.Fatal("the grid should expose its secondary-tap handler")
+	}
+	c := fyne.CurrentApp().Driver().CanvasForObject(g.Object())
+	g.SetContextMenu(NewContextMenu(NewMenuItem("Open")))
+	clicks := 0
+	g.MouseUp.Handle(func(_ any, e MouseEventArgs) {
+		if e.Button == MouseButtonRight {
+			clicks++
+		}
+	})
+	trigger := func() { test.TapSecondaryAt(g.table, fyne.NewPos(20, 54)) }
+	g.SetEnabled(false)
+	trigger()
+	if c.Overlays().Top() != nil || clicks != 0 {
+		t.Fatal("disabled table opened a context menu")
+	}
+	g.SetEnabled(true)
+	trigger()
+	if c.Overlays().Top() == nil || clicks != 1 || g.SelectedRow() != 1 {
+		t.Fatal("no menu, wrong number of events or changed selection")
 	}
 }
 
@@ -478,7 +502,7 @@ func (f *fakeList) CreateRenderer() fyne.WidgetRenderer {
 // areaOver builds the overlay a control would have over the given widget,
 // which is what the driver hands drags to.
 func areaOver(content fyne.CanvasObject) *interactionArea {
-	return newInteractionArea(content, &ControlBase{})
+	return newInteractionArea(content, &ControlBase{visible: true, enabled: true})
 }
 
 // TestDragScrollsAListThroughItsOffset: a ListBox keeps its scroller inside
@@ -602,12 +626,11 @@ func TestTouchReachesTheWidgetUnderneath(t *testing.T) {
 	tb.SetText("abc")
 	hostAt(t, tb, 0, 0, 200, 32)
 
-	// widget.Entry moves its cursor on TouchDown; if the touch never arrived
-	// the entry would not know where it was tapped.
-	tb.overlay.TouchDown(&mobile.TouchEvent{
-		PointEvent: fyne.PointEvent{Position: fyne.NewPos(500, 10)},
-	})
-	tb.overlay.TouchUp(&mobile.TouchEvent{})
+	// Fyne versions differ on which end of the gesture moves the cursor.
+	// Supply a stationary tap near the right edge, inside the actual field.
+	pos := fyne.NewPos(180, 10)
+	tb.overlay.TouchDown(&mobile.TouchEvent{PointEvent: fyne.PointEvent{Position: pos}})
+	tb.overlay.TouchUp(&mobile.TouchEvent{PointEvent: fyne.PointEvent{Position: pos}})
 
 	if tb.w.CursorColumn != 3 {
 		t.Errorf("a touch past the end of the text left the cursor at column %d, want 3", tb.w.CursorColumn)

@@ -1,6 +1,8 @@
 package goforms
 
 import (
+	"reflect"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 )
@@ -64,10 +66,8 @@ type ControlBase struct {
 
 	// obj is the control's real Fyne widget.
 	obj fyne.CanvasObject
-	// root is what gets positioned in the parent: for a leaf control it is
-	// a stack of obj plus the interaction overlay; for a container it is
-	// obj itself, because the overlay lives *inside* it, underneath the
-	// child controls (see initContainer).
+	// root is the object placed in the parent. It can be a widget, a stack
+	// with an input layer or a container with an inner interaction area.
 	root fyne.CanvasObject
 
 	overlay *interactionArea
@@ -78,10 +78,15 @@ type ControlBase struct {
 
 	ctxMenu *ContextMenu
 
-	anchor   AnchorStyle
-	dock     DockStyle
-	padding  Padding
-	baseGeom layoutBaseline
+	anchor     AnchorStyle
+	dock       DockStyle
+	padding    Padding
+	baseGeom   layoutBaseline
+	parent     *childControls
+	childHost  *childControls
+	partOf     *ControlBase
+	activePart func() bool
+	parts      *compositeParts
 
 	font      Font
 	foreColor Color
@@ -93,10 +98,31 @@ type ControlBase struct {
 	// filled in by AddControl.
 	styleTarget any
 
-	tabIndex int
-	tabStop  bool
+	tabIndex        int
+	tabStop         bool
+	requestingFocus bool
 
 	selfRef Control
+	simple  *simpleBinding
+}
+
+type baseProvider interface {
+	controlBase() *ControlBase
+}
+
+// Interface values may wrap nil pointers, for example an optional field
+// in a partially constructed form.
+func nilControl(c Control) bool {
+	v := reflect.ValueOf(c)
+	return !v.IsValid() || v.Kind() == reflect.Pointer && v.IsNil()
+}
+
+func (c *ControlBase) controlBase() *ControlBase { return c }
+
+func (c *ControlBase) requestParentLayout() {
+	if c.parent != nil {
+		c.parent.PerformLayout()
+	}
 }
 
 // Events exposes the control's inherited interaction events as a group.
@@ -115,6 +141,7 @@ func (c *ControlBase) Anchor() AnchorStyle { return c.anchor }
 func (c *ControlBase) SetAnchor(a AnchorStyle) {
 	c.anchor = a
 	c.baseGeom.valid = false
+	c.requestParentLayout()
 }
 
 // Dock mirrors Control.Dock.
@@ -124,8 +151,11 @@ func (c *ControlBase) Dock() DockStyle { return c.dock }
 // anchors; its Width (for Left/Right) or Height (for Top/Bottom) is the
 // thickness of the slab it takes.
 func (c *ControlBase) SetDock(d DockStyle) {
-	c.dock = d
-	c.baseGeom.valid = false
+	if c.dock != d {
+		c.dock = d
+		c.baseGeom.valid = false
+		c.requestParentLayout()
+	}
 }
 
 // Padding mirrors Control.Padding: the inset applied to this control's own
@@ -134,7 +164,14 @@ func (c *ControlBase) SetDock(d DockStyle) {
 func (c *ControlBase) Padding() Padding { return c.padding }
 
 // SetPadding mirrors Control.Padding = value.
-func (c *ControlBase) SetPadding(p Padding) { c.padding = p }
+func (c *ControlBase) SetPadding(p Padding) {
+	if c.padding != p {
+		c.padding = p
+		if c.childHost != nil {
+			c.childHost.PerformLayout()
+		}
+	}
+}
 
 // ResetLayoutBaseline makes the control's current bounds the new design-time
 // geometry for anchoring. Call it after moving a control at runtime if you
@@ -148,7 +185,14 @@ func (c *ControlBase) baseline() *layoutBaseline { return &c.baseGeom }
 func (c *ControlBase) TabIndex() int { return c.tabIndex }
 
 // SetTabIndex mirrors Control.TabIndex = value.
-func (c *ControlBase) SetTabIndex(i int) { c.tabIndex = i }
+func (c *ControlBase) SetTabIndex(i int) {
+	if c.tabIndex != i {
+		c.tabIndex = i
+		if c.parent != nil {
+			c.parent.orderTabs()
+		}
+	}
+}
 
 // TabStop mirrors Control.TabStop: whether Tab can land on this control.
 func (c *ControlBase) TabStop() bool { return c.tabStop }
@@ -231,15 +275,13 @@ func (c *ControlBase) SetBackColor(col Color) {
 	}
 }
 
-// initBase wires the base to the real fyne object and puts the interaction
-// overlay on top of it. Every leaf constructor (NewButton, NewLabel, ...)
-// must call this once.
+// initBase adds an event surface to a passive object such as a label.
 func (c *ControlBase) initBase(obj fyne.CanvasObject, w, h float32) {
 	c.obj = obj
 	c.visible = true
 	c.enabled = true
 	c.anchor = AnchorDefault
-	c.tabStop = true
+	c.tabStop = false
 	c.bounds = Rect{0, 0, w, h}
 
 	c.overlay = newInteractionArea(obj, c)
@@ -260,10 +302,9 @@ func (c *ControlBase) initBase(obj fyne.CanvasObject, w, h float32) {
 // API can reach. The event is simply swallowed: taps stop selecting list
 // rows, ticking checks, choosing radios, expanding tree nodes.
 //
-// The trade for these controls is that Click/MouseDown/KeyPress and
-// SetContextMenu do not fire - their own semantic events (SelectedIndexChanged,
-// NodeSelected, CellClick, ...) still do, because those come from the
-// widget's own callbacks.
+// Prefer semantic events such as SelectedIndexChanged and NodeSelected.
+// A composite may implement keyboard events or context menus on its own
+// surface (see inputguard.go and datagridview_input.go).
 func (c *ControlBase) initBaseComposite(obj fyne.CanvasObject, w, h float32) {
 	c.obj = obj
 	c.visible = true
@@ -285,7 +326,7 @@ func (c *ControlBase) initBaseInContainer(outer fyne.CanvasObject, inner *fyne.C
 	c.visible = true
 	c.enabled = true
 	c.anchor = AnchorDefault
-	c.tabStop = true
+	c.tabStop = false
 	c.bounds = Rect{0, 0, w, h}
 
 	c.overlay = newInteractionArea(outer, c)
@@ -343,7 +384,12 @@ func (c *ControlBase) SetBounds(x, y, w, h float32) {
 	// becomes the new design-time geometry, so anchoring measures from
 	// where the control is now instead of snapping it back on the next
 	// resize.
-	if c.baseGeom.valid && !c.baseGeom.suppress {
+	if c.parent != nil && !c.parent.layout.running && old != c.bounds {
+		// Capture a new anchor baseline in the current client area. A
+		// docked or flowing sibling also depends on the new dimensions.
+		c.baseGeom.valid = false
+		c.requestParentLayout()
+	} else if c.baseGeom.valid && !c.baseGeom.suppress {
 		c.baseGeom.bounds = Rect{
 			X:      x - c.baseGeom.origin.X,
 			Y:      y - c.baseGeom.origin.Y,
@@ -382,15 +428,26 @@ func (c *ControlBase) SetVisible(v bool) {
 		return
 	}
 	c.visible = v
+	if !v {
+		c.resetSubtree()
+	}
 	if v {
 		c.Object().Show()
 	} else {
 		c.Object().Hide()
 	}
+	c.requestParentLayout()
 	c.VisibleChanged.Fire(c.self(), EventArgs{})
 }
 
-func (c *ControlBase) Enabled() bool { return c.enabled }
+func (c *ControlBase) Enabled() bool {
+	for node := c; node != nil; node = node.parentControl() {
+		if !node.enabled {
+			return false
+		}
+	}
+	return true
+}
 
 // disableableWidget matches fyne's widget.DisableableWidget (Button, Entry,
 // Check, RadioGroup, Select, Slider, ...) without importing widget here.
@@ -406,25 +463,18 @@ func (c *ControlBase) SetEnabled(e bool) {
 	if c.enabled == e {
 		return
 	}
+	wasEnabled := c.Enabled()
 	c.enabled = e
-	if d, ok := c.obj.(disableableWidget); ok {
-		if e {
-			d.Enable()
-		} else {
-			d.Disable()
-		}
+	if wasEnabled != c.Enabled() {
+		c.syncEnabled()
 	}
-	c.EnabledChanged.Fire(c.self(), EventArgs{})
 }
 
 // SetContextMenu attaches a right-click menu, mirroring
 // Control.ContextMenuStrip.
 //
-// The menu is simply recorded here; the control's interactionArea is what
-// pops it, and because that overlay always wins Fyne's hit test this now
-// works on every control - including the interactive ones (TextBox,
-// ListBox, ComboBox, ListView, ...) where the previous wrapper-based
-// approach could never receive a right-click.
+// Leaf controls, selection lists, tree labels and grid surfaces support menus. Check
+// ContextMenuSupported when working with other composite controls.
 func (c *ControlBase) SetContextMenu(menu *ContextMenu) {
 	c.ctxMenu = menu
 }
@@ -432,9 +482,7 @@ func (c *ControlBase) SetContextMenu(menu *ContextMenu) {
 // ContextMenuSupported reports whether SetContextMenu will actually do
 // anything on this control.
 //
-// It is false for the controls whose Fyne widget delegates interaction to
-// its own children (ListBox, TreeView, CheckedListBox, DataGridView,
-// TabControl, ...). Those carry no interaction overlay - see
-// initBaseComposite for why - and Fyne offers no public way to reach the
-// child that would have to raise the right-click.
+// Composite controls with a secondary-tap handler override this method.
+// Other composites, such as CheckedListBox or TabControl, leave mouse
+// input to their child widgets.
 func (c *ControlBase) ContextMenuSupported() bool { return c.overlay != nil }

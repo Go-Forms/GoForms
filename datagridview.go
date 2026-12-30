@@ -2,8 +2,6 @@ package goforms
 
 import (
 	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -161,7 +159,9 @@ type DataGridView struct {
 	table *gridTable // w's outer widget, which takes the keys
 
 	// source is the BindingSource the rows come from, if any.
-	source *BindingSource
+	source                 *BindingSource
+	sourceLinks            subscriptions
+	writingRow, writingCol int // one-based row, zero when not writing
 
 	columns []*GridColumn
 	rows    [][]string
@@ -174,25 +174,34 @@ type DataGridView struct {
 	// renumbers the data.
 	shown []int
 
-	scrollBars ScrollBars
-	rowMode    SizeMode
-	rowHeight  float32
+	scrollBars             ScrollBars
+	frozenRows, frozenCols int
+	rowMode                SizeMode
+	rowHeight              float32
 
-	readOnly     bool
-	showHeader   bool
-	gridLines    bool
-	selectedRow  int
-	selectedCol  int
-	editingRow   int // -1 when no cell is in edit mode
-	editingCol   int
-	autoHeight   float32 // height the grid grew to when vertical scrolling is off; 0 = not grown
-	suppressFire bool    // set while relayout rewrites cells, so edits don't re-fire
+	readOnly    bool
+	showHeader  bool
+	gridLines   bool
+	selectedRow int
+	selectedCol int
+	editingRow  int // -1 when no cell is in edit mode
+	editingCol  int
+	autoHeight  float32 // height the grid grew to when vertical scrolling is off; 0 = not grown
+	// Fyne stores explicit heights. A fixed-height append only needs new rows.
+	sizedRows       int
+	sizedHeight     float32
+	explicitHeights bool
+
+	updateDepth   int
+	layoutPending bool
+	rowsPending   bool
 
 	// selectSeq counts the table's OnSelected calls, so a tap can tell
 	// whether it selected anything; retapping is set while a tap forgets
 	// and re-makes the selection (see gridTable.Tapped).
 	selectSeq int
 	retapping bool
+	syncing   bool
 	// editor is the entry of the cell being edited, as last drawn. Keys
 	// reach the table rather than the entry when the control's overlay
 	// holds the focus, and the table hands them on (see gridTable).
@@ -206,8 +215,8 @@ type DataGridView struct {
 	// CellValueChanged mirrors DataGridView.CellValueChanged; it fires once
 	// per accepted edit, never for programmatic SetCell calls.
 	CellValueChanged Event[GridCellValueEventArgs]
-	// RowsChanged has no direct WinForms twin; it fires after AddRow /
-	// RemoveRow / Clear so hosts can resync dependent UI.
+	// RowsChanged reports structural changes to the rows. A batch between
+	// BeginUpdate and EndUpdate emits one event at the outermost EndUpdate.
 	RowsChanged Event[EventArgs]
 	// CellButtonClick mirrors DataGridView.CellContentClick for a button
 	// column: it fires when one of that column's buttons is pressed, with the
@@ -256,7 +265,7 @@ func NewDataGridView(titles ...string) *DataGridView {
 // NewDataGridViewColumns builds a grid from fully specified columns.
 func NewDataGridViewColumns(columns []*GridColumn) *DataGridView {
 	g := &DataGridView{
-		columns:     columns,
+		columns:     append([]*GridColumn(nil), columns...),
 		scrollBars:  ScrollBarsBoth,
 		rowMode:     SizeFixed,
 		rowHeight:   30,
@@ -267,7 +276,11 @@ func NewDataGridViewColumns(columns []*GridColumn) *DataGridView {
 		editingRow:  -1,
 		editingCol:  -1,
 	}
-	for _, c := range g.columns {
+	for i, c := range g.columns {
+		if c == nil {
+			c = &GridColumn{}
+			g.columns[i] = c
+		}
 		if c.FillWeight <= 0 {
 			c.FillWeight = 1
 		}
@@ -282,8 +295,16 @@ func NewDataGridViewColumns(columns []*GridColumn) *DataGridView {
 	// gets the Delete key (see gridTable).
 	t := &gridTable{grid: g}
 	t.Length = func() (int, int) { return g.drawnRows(), len(g.shown) }
-	t.CreateCell = func() fyne.CanvasObject { return newGridCell() }
-	t.UpdateCell = func(id widget.TableCellID, obj fyne.CanvasObject) { g.updateCell(id, obj) }
+	t.CreateCell = func() fyne.CanvasObject {
+		return newGridTemplate(g.rowHeight)
+	}
+	t.UpdateCell = func(id widget.TableCellID, obj fyne.CanvasObject) {
+		// Scrolling can refresh recycled cells even inside a deferred
+		// renderer refresh. Paint only the final viewport.
+		if t.sizing == 0 {
+			g.updateCell(id, obj)
+		}
+	}
 	t.ExtendBaseWidget(t)
 	g.table = t
 	w := &t.Table
@@ -297,13 +318,15 @@ func NewDataGridViewColumns(columns []*GridColumn) *DataGridView {
 		lbl := obj.(*widget.Label)
 		col := g.modelCol(id.Col)
 		if c := g.Column(col); c != nil {
-			lbl.SetText(c.Title)
-			lbl.Alignment = c.Align.toFyne()
+			setGridLabel(lbl, c.Title, c.Align.toFyne())
 		} else {
-			lbl.SetText("")
+			setGridLabel(lbl, "", fyne.TextAlignLeading)
 		}
 	}
 	w.OnSelected = func(id widget.TableCellID) {
+		if g.syncing {
+			return
+		}
 		g.selectSeq++
 		col := g.modelCol(id.Col)
 		changed := g.selectedRow != id.Row || g.selectedCol != col
@@ -329,110 +352,12 @@ func NewDataGridViewColumns(columns []*GridColumn) *DataGridView {
 		}
 		g.w.Refresh()
 	}
-	w.OnUnselected = func(widget.TableCellID) {
-		if g.retapping {
-			return
-		}
-		g.selectedRow, g.selectedCol = -1, -1
-		g.editingRow, g.editingCol = -1, -1
-		g.SelectionChanged.Fire(g, GridCellEventArgs{Row: -1, Col: -1})
-		g.w.Refresh()
-	}
-
+	// A move between cells also calls Fyne's OnUnselected. Only an
+	// explicit ClearSelection should publish an empty selection.
 	g.w = w
 	g.initBaseComposite(t, 400, 200)
 	g.relayout()
 	return g
-}
-
-// gridTable is the grid's widget.Table, with one key of its own: Delete
-// deletes the selected row, when the grid allows it, as a DataGridView does.
-// Every other key is the table's.
-type gridTable struct {
-	widget.Table
-	grid *DataGridView
-}
-
-// Tapped makes the second click on a cell reach OnSelected. Fyne's Table
-// ignores a tap on the cell already selected, and for a DataGridView that
-// tap is the one that opens the cell's editor - without this a cell could
-// only be edited from code. The selection is forgotten quietly first, so
-// the tap selects afresh and OnSelected sees it unchanged; a tap that lands
-// on no cell (a gap, the area below the last row) puts it back as it was.
-func (t *gridTable) Tapped(e *fyne.PointEvent) {
-	g := t.grid
-	if g.selectedRow < 0 {
-		t.Table.Tapped(e)
-		return
-	}
-	row, col, seq := g.selectedRow, g.selectedCol, g.selectSeq
-	g.retapping = true
-	t.Table.UnselectAll()
-	g.retapping = false
-	t.Table.Tapped(e)
-	if g.selectSeq == seq {
-		if drawn := g.drawnCol(col); drawn >= 0 {
-			g.retapping = true
-			t.Table.Select(widget.TableCellID{Row: row, Col: drawn})
-			g.retapping = false
-		}
-	}
-}
-
-// TypedRune types into the cell being edited. On a selected cell that is
-// not being edited, a character starts the edit and replaces the cell's
-// text, as typing over a cell does in a DataGridView.
-func (t *gridTable) TypedRune(r rune) {
-	g := t.grid
-	if e := g.openEditor(); e != nil {
-		e.TypedRune(r)
-		return
-	}
-	if g.selectedRow < 0 || !g.cellEditable(g.selectedRow, g.selectedCol) {
-		t.Table.TypedRune(r)
-		return
-	}
-	g.BeginEdit(g.selectedRow, g.selectedCol)
-	if e := g.openEditor(); e != nil {
-		e.SetText(string(r))
-		e.CursorColumn = len([]rune(e.Text))
-		e.Refresh()
-	}
-}
-
-// TypedKey edits in the open editor - Delete and the arrows move through
-// its text, Escape and Enter close it - and otherwise is the table's, with
-// Delete deleting the selected row when the grid allows it.
-func (t *gridTable) TypedKey(e *fyne.KeyEvent) {
-	g := t.grid
-	if ed := g.openEditor(); ed != nil {
-		switch e.Name {
-		case fyne.KeyEscape, fyne.KeyReturn, fyne.KeyEnter:
-			g.EndEdit()
-		default:
-			ed.TypedKey(e)
-		}
-		return
-	}
-	if e.Name == fyne.KeyDelete && g.deleteSelectedRow() {
-		return
-	}
-	t.Table.TypedKey(e)
-}
-
-// TypedShortcut hands copy, paste and select-all to the open editor.
-func (t *gridTable) TypedShortcut(s fyne.Shortcut) {
-	if ed := t.grid.openEditor(); ed != nil {
-		ed.TypedShortcut(s)
-	}
-}
-
-// openEditor is the entry of the cell being edited, or nil.
-func (g *DataGridView) openEditor() *widget.Entry {
-	if g.editingRow < 0 || g.editor == nil || g.editorRow != g.editingRow || g.editorCol != g.editingCol {
-		return nil
-	}
-	return g.editor
 }
 
 // drawnRows is how many rows the table shows: the grid's, and the row for
@@ -463,7 +388,6 @@ func (g *DataGridView) isNewRow(row int) bool {
 func (g *DataGridView) SetAllowUserToAddRows(on bool) {
 	g.allowAdd = on
 	g.relayout()
-	g.w.Refresh()
 }
 
 // AllowUserToAddRows mirrors DataGridView.AllowUserToAddRows.
@@ -501,7 +425,7 @@ func (g *DataGridView) addNewRow() bool {
 	g.rows = append(g.rows, cells)
 	row := len(g.rows) - 1
 	g.UserAddedRow.Fire(g, GridRowEventArgs{Row: row})
-	g.RowsChanged.Fire(g, EventArgs{})
+	g.raiseRowsChanged()
 	return true
 }
 
@@ -514,7 +438,7 @@ func (g *DataGridView) deleteSelectedRow() bool {
 	}
 	args := &GridRowCancelEventArgs{Row: row}
 	g.UserDeletingRow.Fire(g, args)
-	if args.Cancel {
+	if args.Cancel || row >= len(g.rows) {
 		return true
 	}
 	if g.source != nil {
@@ -525,13 +449,18 @@ func (g *DataGridView) deleteSelectedRow() bool {
 			return true
 		}
 	}
-	g.rows = append(g.rows[:row], g.rows[row+1:]...)
-	g.selectedRow, g.selectedCol = -1, -1
+	copy(g.rows[row:], g.rows[row+1:])
+	g.rows[len(g.rows)-1] = nil
+	g.rows = g.rows[:len(g.rows)-1]
 	g.editingRow, g.editingCol = -1, -1
 	g.refreshAll()
-	g.w.UnselectAll()
+	if g.source != nil {
+		g.followPosition(g.source)
+	} else {
+		g.syncSelection(-1, -1)
+	}
 	g.UserDeletedRow.Fire(g, GridRowEventArgs{Row: row})
-	g.RowsChanged.Fire(g, EventArgs{})
+	g.raiseRowsChanged()
 	return true
 }
 
@@ -591,321 +520,6 @@ func (g *DataGridView) drawnCol(col int) int {
 	return -1
 }
 
-// gridCell is one table cell: a display Label swapped for an Entry while the
-// cell is the one being edited, or for a Button or Check when the column says
-// so. Fyne recycles a small pool of these across every visible cell, so
-// updateCell must set *every* field on each call - nothing may be assumed to
-// carry over from the previous cell that used this same object.
-//
-// It must be a real fyne.Widget, not just a struct wrapping a *fyne.Container.
-// Fyne's render-tree walker descends only into `*fyne.Container` (by exact
-// type) and `fyne.Widget` (via its renderer); any other CanvasObject is
-// treated as a leaf primitive. A type that merely *embeds* *fyne.Container
-// matches neither, so its children are never drawn - the cells come out
-// blank while the header, which uses a plain widget.Label, renders fine.
-type gridCell struct {
-	widget.BaseWidget
-	label  *widget.Label
-	entry  *widget.Entry
-	button *widget.Button
-	check  *widget.Check
-	stack  *fyne.Container
-}
-
-// gridCell must satisfy fyne.Widget for its contents to be painted at all;
-// see the type's doc comment.
-var _ fyne.Widget = (*gridCell)(nil)
-
-func newGridCell() *gridCell {
-	lbl := widget.NewLabel("")
-	lbl.Truncation = fyne.TextTruncateEllipsis
-	ent := widget.NewEntry()
-	ent.Hide()
-	btn := widget.NewButton("", nil)
-	btn.Hide()
-	chk := widget.NewCheck("", nil)
-	chk.Hide()
-
-	c := &gridCell{label: lbl, entry: ent, button: btn, check: chk}
-	c.stack = container.NewStack(lbl, ent, btn, chk)
-	c.ExtendBaseWidget(c)
-	return c
-}
-
-// showOnly hides every one of the cell's faces but the named one. A recycled
-// cell carries whatever the previous cell left showing, so this has to be
-// exhaustive rather than "hide what I last showed".
-func (c *gridCell) showOnly(keep fyne.CanvasObject) {
-	for _, o := range []fyne.CanvasObject{c.label, c.entry, c.button, c.check} {
-		if o == keep {
-			o.Show()
-		} else {
-			o.Hide()
-		}
-	}
-}
-
-func (c *gridCell) CreateRenderer() fyne.WidgetRenderer {
-	return widget.NewSimpleRenderer(c.stack)
-}
-
-func (g *DataGridView) updateCell(id widget.TableCellID, obj fyne.CanvasObject) {
-	c, ok := obj.(*gridCell)
-	if !ok {
-		return
-	}
-	row, col := id.Row, g.modelCol(id.Col)
-	text := g.cellText(row, col)
-	column := g.Column(col)
-
-	// Every face's callback is cleared first: these objects are recycled
-	// across cells, so a closure left from the cell rendered here a moment
-	// ago would write into the wrong row.
-	c.entry.OnChanged = nil
-	c.button.OnTapped = nil
-	c.check.OnChanged = nil
-
-	if column != nil {
-		switch column.Kind {
-		case GridColumnButton:
-			if g.isNewRow(row) {
-				// A row that is not a row yet has nothing to act on.
-				c.label.SetText("")
-				c.showOnly(c.label)
-				return
-			}
-			caption := column.ButtonText
-			if caption == "" {
-				caption = text
-			}
-			c.button.SetText(caption)
-			c.button.OnTapped = func() {
-				g.CellButtonClick.Fire(g, GridCellEventArgs{Row: row, Col: col})
-			}
-			// A button in a read-only grid is still a button: read-only is
-			// about editing values, and an action column has no value to edit.
-			c.button.Enable()
-			if !g.enabled {
-				c.button.Disable()
-			}
-			c.showOnly(c.button)
-			return
-		case GridColumnCheckBox:
-			c.check.SetChecked(text == "true")
-			if g.cellEditable(row, col) {
-				c.check.Enable()
-			} else {
-				c.check.Disable()
-			}
-			c.check.OnChanged = func(v bool) {
-				if g.suppressFire {
-					return
-				}
-				next := "false"
-				if v {
-					next = "true"
-				}
-				old := g.cellText(row, col)
-				if old == next {
-					return
-				}
-				newRow := g.isNewRow(row)
-				if newRow && !g.addNewRow() {
-					return
-				}
-				g.setCellQuiet(row, col, next)
-				g.CellValueChanged.Fire(g, GridCellValueEventArgs{
-					GridCellEventArgs: GridCellEventArgs{Row: row, Col: col},
-					OldValue:          old,
-					NewValue:          next,
-				})
-				if newRow {
-					g.refreshAll()
-					g.w.Refresh()
-				}
-			}
-			c.showOnly(c.check)
-			return
-		}
-	}
-
-	if row == g.editingRow && col == g.editingCol && g.cellEditable(row, col) {
-		c.entry.SetText(text)
-		c.entry.OnChanged = func(s string) {
-			if g.suppressFire {
-				return
-			}
-			old := g.cellText(row, col)
-			if old == s {
-				return
-			}
-			// Typing into the row for new records makes it a row; the next
-			// one appears below it.
-			newRow := g.isNewRow(row)
-			if newRow && !g.addNewRow() {
-				return
-			}
-			g.setCellQuiet(row, col, s)
-			g.CellValueChanged.Fire(g, GridCellValueEventArgs{
-				GridCellEventArgs: GridCellEventArgs{Row: row, Col: col},
-				OldValue:          old,
-				NewValue:          s,
-			})
-			if newRow {
-				g.refreshAll()
-				g.w.Refresh()
-			}
-		}
-		c.showOnly(c.entry)
-		// The keyboard stays with the table, which hands keys to this entry
-		// (see gridTable); the entry is only told it has the focus, so it
-		// draws its caret.
-		if g.editor != c.entry {
-			if g.editor != nil {
-				g.editor.FocusLost()
-			}
-			c.entry.FocusGained()
-		}
-		g.editor, g.editorRow, g.editorCol = c.entry, row, col
-		return
-	}
-	if c.entry == g.editor {
-		// The editor this entry was has closed.
-		g.editor = nil
-		c.entry.FocusLost()
-	}
-
-	if g.isNewRow(row) && text == "" && id.Col == 0 {
-		// The row for new records, marked as WinForms marks it.
-		text = "*"
-	}
-	c.label.SetText(text)
-	if column != nil {
-		c.label.Alignment = column.Align.toFyne()
-	} else {
-		c.label.Alignment = fyne.TextAlignLeading
-	}
-	c.showOnly(c.label)
-}
-
-func (g *DataGridView) cellEditable(row, col int) bool {
-	if g.readOnly || row < 0 || col < 0 || col >= len(g.columns) {
-		return false
-	}
-	// A button column has no value to edit - its cells are actions - so it is
-	// never editable however the column is configured.
-	if g.columns[col].Kind == GridColumnButton {
-		return false
-	}
-	return !g.columns[col].ReadOnly
-}
-
-func (g *DataGridView) cellText(row, col int) string {
-	if row < 0 || row >= len(g.rows) {
-		return ""
-	}
-	if col < 0 || col >= len(g.rows[row]) {
-		return ""
-	}
-	return g.rows[row][col]
-}
-
-// setCellQuiet writes a cell without firing CellValueChanged or refreshing,
-// used from inside the edit path where both are handled by the caller.
-func (g *DataGridView) setCellQuiet(row, col int, value string) {
-	if row < 0 || row >= len(g.rows) || col < 0 {
-		return
-	}
-	for len(g.rows[row]) <= col {
-		g.rows[row] = append(g.rows[row], "")
-	}
-	g.rows[row][col] = value
-}
-
-// --- data ---------------------------------------------------------------
-
-// AddRow mirrors `dataGridView.Rows.Add(cells)`.
-func (g *DataGridView) AddRow(cells ...string) {
-	g.rows = append(g.rows, cells)
-	g.refreshAll()
-	g.RowsChanged.Fire(g, EventArgs{})
-}
-
-// InsertRow mirrors `Rows.Insert(index, cells)`; an out-of-range index
-// appends, matching the forgiving behavior of AddRow.
-func (g *DataGridView) InsertRow(index int, cells ...string) {
-	if index < 0 || index >= len(g.rows) {
-		g.AddRow(cells...)
-		return
-	}
-	g.rows = append(g.rows, nil)
-	copy(g.rows[index+1:], g.rows[index:])
-	g.rows[index] = cells
-	g.refreshAll()
-	g.RowsChanged.Fire(g, EventArgs{})
-}
-
-// RemoveRow mirrors `Rows.RemoveAt(index)`.
-func (g *DataGridView) RemoveRow(index int) {
-	if index < 0 || index >= len(g.rows) {
-		return
-	}
-	g.rows = append(g.rows[:index], g.rows[index+1:]...)
-	if g.selectedRow >= len(g.rows) {
-		g.selectedRow, g.selectedCol = -1, -1
-	}
-	g.editingRow, g.editingCol = -1, -1
-	g.refreshAll()
-	g.RowsChanged.Fire(g, EventArgs{})
-}
-
-// Clear mirrors `Rows.Clear()`.
-func (g *DataGridView) Clear() {
-	g.rows = nil
-	g.selectedRow, g.selectedCol = -1, -1
-	g.editingRow, g.editingCol = -1, -1
-	g.refreshAll()
-	g.RowsChanged.Fire(g, EventArgs{})
-}
-
-// RowCount mirrors DataGridView.RowCount.
-func (g *DataGridView) RowCount() int { return len(g.rows) }
-
-// ColumnCount mirrors DataGridView.ColumnCount.
-func (g *DataGridView) ColumnCount() int { return len(g.columns) }
-
-// Rows returns the backing cell data. The outer slice is a copy, so adding
-// or removing rows through it won't affect the grid, but the inner []string
-// rows are shared - write to them via SetCell to keep the view in sync.
-func (g *DataGridView) Rows() [][]string {
-	out := make([][]string, len(g.rows))
-	copy(out, g.rows)
-	return out
-}
-
-// Cell mirrors `dataGridView[col, row].Value` (note WinForms' column-first
-// indexer; this takes row first, matching AddRow).
-func (g *DataGridView) Cell(row, col int) string { return g.cellText(row, col) }
-
-// SetCell mirrors assigning to `dataGridView[col, row].Value`. It does not
-// fire CellValueChanged - that event reports *user* edits, exactly as in
-// WinForms.
-func (g *DataGridView) SetCell(row, col int, value string) {
-	g.setCellQuiet(row, col, value)
-	g.refreshAll()
-}
-
-// CellByName resolves a cell through GridColumn.Name rather than an index,
-// which keeps handler code readable when columns get reordered.
-func (g *DataGridView) CellByName(row int, columnName string) string {
-	for i, c := range g.columns {
-		if c.Name == columnName {
-			return g.cellText(row, i)
-		}
-	}
-	return ""
-}
-
 // --- selection and editing ----------------------------------------------
 
 // SelectedRow mirrors CurrentCell.RowIndex (-1 when nothing is selected).
@@ -917,6 +531,9 @@ func (g *DataGridView) SelectedColumn() int { return g.selectedCol }
 // SelectCell mirrors setting CurrentCell. A hidden column cannot be selected,
 // because there is nothing on screen to put the selection on.
 func (g *DataGridView) SelectCell(row, col int) {
+	if row < 0 || row >= g.drawnRows() {
+		return
+	}
 	drawn := g.drawnCol(col)
 	if drawn < 0 {
 		return
@@ -924,8 +541,38 @@ func (g *DataGridView) SelectCell(row, col int) {
 	g.w.Select(widget.TableCellID{Row: row, Col: drawn})
 }
 
+// syncSelection updates the model and the widget as one operation. Unlike
+// a tap it cannot start an edit or raise CellClick. Re-selecting a cell in
+// Fyne is a no-op, so never rely on OnSelected to repair a reset.
+func (g *DataGridView) syncSelection(row, col int) {
+	drawn := g.drawnCol(col)
+	if row < 0 || row >= g.drawnRows() || drawn < 0 {
+		row, col = -1, -1
+	}
+	changed := row != g.selectedRow || col != g.selectedCol
+	if changed {
+		g.editingRow, g.editingCol = -1, -1
+	}
+	g.selectedRow, g.selectedCol = row, col
+	g.syncing = true
+	if row < 0 {
+		g.w.UnselectAll()
+	} else {
+		g.w.Select(widget.TableCellID{Row: row, Col: drawn})
+	}
+	g.syncing = false
+	if changed {
+		g.SelectionChanged.Fire(g, GridCellEventArgs{Row: row, Col: col})
+	}
+}
+
 // ClearSelection mirrors DataGridView.ClearSelection().
-func (g *DataGridView) ClearSelection() { g.w.UnselectAll() }
+func (g *DataGridView) ClearSelection() {
+	if g.selectedRow >= 0 {
+		g.syncSelection(-1, -1)
+		g.w.Refresh()
+	}
+}
 
 // BeginEdit mirrors DataGridView.BeginEdit(), opening the cell's editor
 // without waiting for the second click. It is a no-op on a read-only cell.
@@ -937,9 +584,11 @@ func (g *DataGridView) BeginEdit(row, col int) {
 	if drawn < 0 {
 		return // a hidden column has no editor to open
 	}
-	g.selectedRow, g.selectedCol = row, col
+	g.syncSelection(row, col)
+	if g.selectedRow != row || g.selectedCol != col || !g.cellEditable(row, col) {
+		return
+	}
 	g.editingRow, g.editingCol = row, col
-	g.w.Select(widget.TableCellID{Row: row, Col: drawn})
 	g.w.Refresh()
 }
 
@@ -956,11 +605,14 @@ func (g *DataGridView) ReadOnly() bool { return g.readOnly }
 // SetReadOnly mirrors DataGridView.ReadOnly = value. Turning it on closes
 // any editor that is currently open.
 func (g *DataGridView) SetReadOnly(v bool) {
+	if g.readOnly == v {
+		return
+	}
 	g.readOnly = v
 	if v {
 		g.editingRow, g.editingCol = -1, -1
 	}
-	g.w.Refresh()
+	g.relayout()
 }
 
 // --- columns ------------------------------------------------------------
@@ -984,6 +636,9 @@ func (g *DataGridView) Columns() []*GridColumn {
 
 // AddColumn mirrors `Columns.Add(name, headerText)`.
 func (g *DataGridView) AddColumn(col *GridColumn) {
+	if col == nil {
+		return
+	}
 	if col.FillWeight <= 0 {
 		col.FillWeight = 1
 	}
@@ -991,6 +646,12 @@ func (g *DataGridView) AddColumn(col *GridColumn) {
 		col.Width = 100
 	}
 	g.columns = append(g.columns, col)
+	if g.source != nil {
+		// The first explicit DataPropertyName changes how every column
+		// maps to its field, so refresh the complete record projection.
+		g.fillFrom(g.source)
+		return
+	}
 	g.refreshAll()
 }
 
@@ -1106,6 +767,9 @@ func (g *DataGridView) SetAutoSizeColumnsMode(mode SizeMode) {
 // SetRowHeight pins every row to a fixed height, mirroring
 // DataGridView.RowTemplate.Height with AutoSizeRowsMode = None.
 func (g *DataGridView) SetRowHeight(h float32) {
+	if h <= 0 || (g.rowMode == SizeFixed && h == g.rowHeight) {
+		return
+	}
 	g.rowHeight = h
 	g.rowMode = SizeFixed
 	g.relayout()
@@ -1150,280 +814,24 @@ func (g *DataGridView) SetGridLines(v bool) {
 // SetFrozenColumns mirrors DataGridViewColumn.Frozen for the first n
 // columns: they stay put while the rest scroll horizontally.
 func (g *DataGridView) SetFrozenColumns(n int) {
-	g.w.StickyColumnCount = n
-	g.w.Refresh()
+	g.frozenCols = max(0, n)
+	g.relayout()
 }
 
 // SetFrozenRows freezes the first n data rows against vertical scrolling.
 func (g *DataGridView) SetFrozenRows(n int) {
-	g.w.StickyRowCount = n
-	g.w.Refresh()
+	g.frozenRows = max(0, n)
+	g.relayout()
 }
 
 // ScrollToRow mirrors DataGridView.FirstDisplayedScrollingRowIndex.
 func (g *DataGridView) ScrollToRow(row int) {
+	if row < 0 || row >= g.drawnRows() || len(g.shown) == 0 {
+		return
+	}
 	g.w.ScrollTo(widget.TableCellID{Row: row, Col: 0})
 }
 
 // ScrollToTop / ScrollToBottom mirror the equivalent scroll requests.
 func (g *DataGridView) ScrollToTop()    { g.w.ScrollToTop() }
 func (g *DataGridView) ScrollToBottom() { g.w.ScrollToBottom() }
-
-// --- layout -------------------------------------------------------------
-
-// headerRowHeight is what Fyne reserves for the header row; it tracks the
-// same metric widget.Table uses so the fit math below stays honest.
-func headerRowHeight() float32 {
-	return fyne.MeasureText("Ag", theme.TextSize(), fyne.TextStyle{Bold: true}).Height + theme.Padding()*4
-}
-
-// measureCellWidth is the width one cell's text needs, including the padding
-// widget.Label puts around it.
-func measureCellWidth(text string) float32 {
-	return measureTextWidth(text, false)
-}
-
-// measureHeaderWidth is measureCellWidth for a column title. Headers render
-// bold and so draw wider than the same text in the plain style; measuring
-// them plain would let SizeToContent pick a column width too small to show
-// the title it was sized for.
-func measureHeaderWidth(text string) float32 {
-	return measureTextWidth(text, true)
-}
-
-func measureTextWidth(text string, bold bool) float32 {
-	return fyne.MeasureText(text, theme.TextSize(), fyne.TextStyle{Bold: bold}).Width + theme.Padding()*4
-}
-
-// lineHeight is one line of cell text plus the Label's vertical padding.
-func lineHeight() float32 {
-	return fyne.MeasureText("Ag", theme.TextSize(), fyne.TextStyle{}).Height + theme.Padding()*2
-}
-
-// Relayout recomputes every column width and row height from the current
-// data, size modes and scroll policy. It runs automatically on resize and
-// on any data or sizing change; call it directly only after mutating a
-// *GridColumn returned by Column in place.
-func (g *DataGridView) Relayout() { g.relayout() }
-
-func (g *DataGridView) relayout() {
-	if g.w == nil || len(g.columns) == 0 {
-		return
-	}
-	g.rebuildShown()
-	g.layoutColumns()
-	g.layoutRows()
-	g.w.Refresh()
-}
-
-// layoutColumns applies the computed widths. computeWidths speaks in drawn
-// positions, which is also what SetColumnWidth takes, so hidden columns
-// simply never appear on either side.
-func (g *DataGridView) layoutColumns() {
-	for drawn, w := range g.computeWidths() {
-		g.w.SetColumnWidth(drawn, w)
-	}
-}
-
-// computeWidths is the whole column-fitting policy, kept free of any Fyne
-// widget state so it can be reasoned about (and tested) on its own.
-//
-// It works in drawn positions: hidden columns are not in the result and take
-// no part in the fitting, which is what makes hiding one actually give its
-// width back to the others rather than leaving a gap.
-func (g *DataGridView) computeWidths() []float32 {
-	avail := g.bounds.Width
-	if g.scrollBars.vertical() {
-		// Leave room for the vertical scrollbar so fitted columns don't end
-		// up half a scrollbar too wide and trigger a horizontal one.
-		avail -= theme.ScrollBarSize()
-	}
-
-	drawn := g.drawnColumns()
-	widths := make([]float32, len(drawn))
-	var fixedTotal, fillWeight float32
-	for i, c := range drawn {
-		switch c.SizeMode {
-		case SizeToContent:
-			w := measureHeaderWidth(c.Title)
-			model := g.shown[i]
-			for _, row := range g.rows {
-				if model < len(row) {
-					if cw := measureCellWidth(row[model]); cw > w {
-						w = cw
-					}
-				}
-			}
-			widths[i] = clampWidth(c, w)
-			fixedTotal += widths[i]
-		case SizeFill:
-			widths[i] = clampWidth(c, c.MinWidth)
-			fillWeight += c.FillWeight
-		default:
-			widths[i] = clampWidth(c, c.Width)
-			fixedTotal += widths[i]
-		}
-	}
-
-	// Fill columns divide whatever the other columns left behind.
-	if fillWeight > 0 {
-		var fillFloor float32
-		for i, c := range drawn {
-			if c.SizeMode == SizeFill {
-				fillFloor += widths[i]
-			}
-		}
-		slack := avail - fixedTotal - fillFloor
-		if slack > 0 {
-			for i, c := range drawn {
-				if c.SizeMode == SizeFill {
-					widths[i] = clampWidth(c, widths[i]+slack*(c.FillWeight/fillWeight))
-				}
-			}
-		}
-	}
-
-	// With horizontal scrolling off, anything still overflowing has to be
-	// squeezed: shrink every column proportionally, but never below its
-	// MinWidth (columns already at their floor keep it and the remaining
-	// overflow is simply clipped - the honest outcome when the viewport is
-	// narrower than the sum of all minimums).
-	if !g.scrollBars.horizontal() {
-		var total float32
-		for _, w := range widths {
-			total += w
-		}
-		if total > avail && avail > 0 {
-			overflow := total - avail
-			var shrinkable float32
-			for i, c := range drawn {
-				shrinkable += widths[i] - minWidthOf(c)
-			}
-			if shrinkable > 0 {
-				ratio := overflow / shrinkable
-				if ratio > 1 {
-					ratio = 1
-				}
-				for i, c := range drawn {
-					floor := minWidthOf(c)
-					widths[i] -= (widths[i] - floor) * ratio
-				}
-			}
-		}
-	}
-
-	return widths
-}
-
-// drawnColumns lists the columns that are on screen, in drawn order.
-func (g *DataGridView) drawnColumns() []*GridColumn {
-	out := make([]*GridColumn, 0, len(g.shown))
-	for _, i := range g.shown {
-		out = append(out, g.columns[i])
-	}
-	return out
-}
-
-func minWidthOf(c *GridColumn) float32 {
-	if c.MinWidth > 0 {
-		return c.MinWidth
-	}
-	return 20
-}
-
-func clampWidth(c *GridColumn, w float32) float32 {
-	if min := minWidthOf(c); w < min {
-		w = min
-	}
-	if c.MaxWidth > 0 && w > c.MaxWidth {
-		w = c.MaxWidth
-	}
-	return w
-}
-
-func (g *DataGridView) layoutRows() {
-	total := float32(0)
-	if g.showHeader {
-		total += headerRowHeight()
-	}
-	for r := range g.rows {
-		h := g.rowHeight
-		if g.rowMode == SizeToContent {
-			h = g.measureRowHeight(r)
-		}
-		g.w.SetRowHeight(r, h)
-		total += h
-	}
-	if g.newRowShown() {
-		g.w.SetRowHeight(len(g.rows), g.rowHeight)
-		total += g.rowHeight
-	}
-
-	// Vertical scrolling off means the grid must be tall enough to show
-	// everything, so grow past the requested Height (see ScrollBars).
-	if !g.scrollBars.vertical() {
-		if total < g.bounds.Height {
-			total = g.bounds.Height
-		}
-		if total != g.autoHeight {
-			g.autoHeight = total
-			g.applyObjectSize()
-		}
-	} else if g.autoHeight != 0 {
-		g.autoHeight = 0
-		g.applyObjectSize()
-	}
-}
-
-// measureRowHeight is the tallest cell in a row, counting embedded newlines
-// so multi-line values get the room they need.
-func (g *DataGridView) measureRowHeight(row int) float32 {
-	lines := 1
-	for _, cell := range g.rows[row] {
-		n := 1
-		for _, r := range cell {
-			if r == '\n' {
-				n++
-			}
-		}
-		if n > lines {
-			lines = n
-		}
-	}
-	h := float32(lines)*lineHeight() + theme.Padding()*2
-	if h < g.rowHeight {
-		h = g.rowHeight
-	}
-	return h
-}
-
-// applyObjectSize resizes the underlying widget to the grown height while
-// leaving ControlBase.bounds (what the designer round-trips) untouched.
-func (g *DataGridView) applyObjectSize() {
-	h := g.bounds.Height
-	if g.autoHeight > 0 {
-		h = g.autoHeight
-	}
-	g.innerObject().Resize(fyne.NewSize(g.bounds.Width, h))
-}
-
-// SetBounds shadows ControlBase.SetBounds so a resize re-fits the columns
-// and re-applies any auto-grown height.
-func (g *DataGridView) SetBounds(x, y, w, h float32) {
-	g.ControlBase.SetBounds(x, y, w, h)
-	g.relayout()
-	g.applyObjectSize()
-}
-
-func (g *DataGridView) SetSize(w, h float32) {
-	g.SetBounds(g.Bounds().X, g.Bounds().Y, w, h)
-}
-
-func (g *DataGridView) SetLocation(x, y float32) {
-	g.SetBounds(x, y, g.Bounds().Width, g.Bounds().Height)
-}
-
-// refreshAll re-fits and redraws after a data change.
-func (g *DataGridView) refreshAll() {
-	g.relayout()
-}

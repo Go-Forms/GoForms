@@ -12,8 +12,6 @@ func browserOpenFile(FileDialogFilter, func(name string, data []byte, ok bool)) 
 
 func browserSavePicker() bool { return false }
 
-func browserAskSaveTarget(string, FileDialogFilter, func(name string, ok bool)) {}
-
-func browserWriteSaved([]byte) error { return nil }
+func browserAskSaveTarget(string, FileDialogFilter, func(string, browserFileWriter)) {}
 
 func browserSaveFile(string, []byte) error { return nil }

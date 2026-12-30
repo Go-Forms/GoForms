@@ -9,8 +9,7 @@ import "fyne.io/fyne/v2"
 // the top-level Form.
 type ContainerControl struct {
 	ControlBase
-	inner    *fyne.Container
-	children []Control
+	childControls
 }
 
 // initContainer wires the base to both the outer decorated object (e.g. a
@@ -18,7 +17,6 @@ type ContainerControl struct {
 // actually holds children at relative coordinates. For undecorated
 // containers like Panel, outer and inner are the same object.
 func (c *ContainerControl) initContainer(outer fyne.CanvasObject, inner *fyne.Container, w, h float32) {
-	c.inner = inner
 	// The interaction overlay goes inside `inner` before any child, so
 	// children (added later, and therefore drawn on top) win the hit test
 	// where they are and the container gets the clicks that land on empty
@@ -28,7 +26,7 @@ func (c *ContainerControl) initContainer(outer fyne.CanvasObject, inner *fyne.Co
 	// Installing a layout is what gives child controls docking and
 	// anchoring inside this container, on the same mechanism the Form uses
 	// (see hostLayout).
-	inner.Layout = newHostLayout(c, func(fyne.Size) { c.noteExternalLayout() })
+	c.initChildren(c, inner, func(fyne.Size) { c.noteExternalLayout() })
 }
 
 // noteExternalLayout records where Fyne has just put this container, without
@@ -44,35 +42,4 @@ func (c *ContainerControl) noteExternalLayout() {
 	o := c.Object()
 	pos, size := o.Position(), o.Size()
 	c.bounds = Rect{X: pos.X, Y: pos.Y, Width: size.Width, Height: size.Height}
-}
-
-// arrangeControls makes a container an arrangeHost.
-func (c *ContainerControl) arrangeControls() []Control { return c.children }
-
-// AddControl mirrors `panel.Controls.Add(control)`: the child's bounds are
-// interpreted relative to this container's top-left corner.
-func (c *ContainerControl) AddControl(ctrl Control) {
-	c.children = append(c.children, ctrl)
-	if sa, ok := ctrl.(selfAware); ok {
-		sa.setSelf(ctrl)
-	}
-	c.inner.Add(ctrl.Object())
-}
-
-// RemoveControl mirrors `panel.Controls.Remove(control)`.
-func (c *ContainerControl) RemoveControl(ctrl Control) {
-	for i, existing := range c.children {
-		if existing == ctrl {
-			c.children = append(c.children[:i], c.children[i+1:]...)
-			break
-		}
-	}
-	c.inner.Remove(ctrl.Object())
-}
-
-// Controls mirrors Panel.Controls (read-only snapshot).
-func (c *ContainerControl) Controls() []Control {
-	out := make([]Control, len(c.children))
-	copy(out, c.children)
-	return out
 }

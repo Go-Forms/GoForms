@@ -33,12 +33,9 @@ type ControlEvents struct {
 	// wheel moves away from the user.
 	MouseWheel Event[MouseEventArgs]
 
-	// KeyDown/KeyUp mirror the physical key events. Fyne only reports
-	// modifier state with *mouse* events, never with key events, so
-	// KeyEventArgs' Shift/Control/Alt/Super carry the most recent state the
-	// toolkit reported rather than the state at the instant of the
-	// keystroke. For reliable Ctrl-combinations use Fyne's shortcut support
-	// on the Form's canvas instead.
+	// KeyDown/KeyUp receive key codes. On desktop the driver supplies the
+	// current modifiers. Shortcuts and tab navigation may be handled by
+	// the driver before a TypedKey reaches the widget.
 	KeyDown Event[KeyEventArgs]
 	KeyUp   Event[KeyEventArgs]
 	// KeyPress mirrors Control.KeyPress: the character produced, not the
@@ -57,33 +54,18 @@ type ControlEvents struct {
 	EnabledChanged Event[EventArgs]
 }
 
-// interactionArea is a transparent widget placed *on top of* a control's
-// real Fyne widget. It implements every Fyne interaction interface, raises
-// the matching ControlEvents, and then forwards the event on to the widget
-// underneath so the control keeps behaving normally.
-//
-// Why an overlay rather than a wrapper: Fyne's hit test runs *once* per
-// event, finding the topmost object that implements ANY interaction
-// interface, and only then decides what to call on it. A wrapper placed
-// around a widget therefore loses every event to that widget as soon as it
-// implements even one of those interfaces - and nearly all of them
-// implement fyne.Focusable. That is why context menus never worked on
-// interactive controls. An overlay sits above the widget in the same
-// container, so it wins the hit test for everything, uniformly, and
-// forwarding is what keeps the widget working.
-//
-// Containers are the one exception: their overlay goes *below* their child
-// controls, so a click on a child reaches the child and a click on empty
-// space reaches the container - exactly WinForms' behavior. See
-// ContainerControl.initContainer.
+// interactionArea extends interactive Fyne widgets directly. A passive
+// canvas object gets a transparent surface above it. In containers the
+// surface is below the children, so empty space belongs to the container.
 type interactionArea struct {
-	widget.BaseWidget
+	fyne.Widget
 
-	content fyne.CanvasObject
-	owner   *ControlBase
+	content  fyne.CanvasObject
+	owner    *ControlBase
+	activate func()
+	readOnly bool
 
-	// lastMod is the most recent modifier state Fyne reported, which only
-	// ever arrives on mouse events (see ControlEvents.KeyDown).
+	// lastMod is a fallback for drivers without CurrentKeyModifiers.
 	lastMod fyne.KeyModifier
 
 	// lastTap is when the previous click landed, for spotting a double click
@@ -95,16 +77,19 @@ type interactionArea struct {
 	dragTarget fyne.Draggable
 }
 
-func newInteractionArea(content fyne.CanvasObject, owner *ControlBase) *interactionArea {
-	a := &interactionArea{content: content, owner: owner}
-	a.ExtendBaseWidget(a)
-	return a
+// Leaf widgets are extended in place (initInteractive). Plain canvas
+// objects and container backgrounds need a transparent event surface.
+type eventSurface struct{ widget.BaseWidget }
+
+func (s *eventSurface) CreateRenderer() fyne.WidgetRenderer {
+	return widget.NewSimpleRenderer(container.NewWithoutLayout())
 }
 
-// CreateRenderer draws nothing: the area is a pure event surface, and the
-// control's real widget paints underneath it.
-func (a *interactionArea) CreateRenderer() fyne.WidgetRenderer {
-	return widget.NewSimpleRenderer(container.NewWithoutLayout())
+func newInteractionArea(content fyne.CanvasObject, owner *ControlBase) *interactionArea {
+	surface := &eventSurface{}
+	a := &interactionArea{Widget: surface, content: content, owner: owner}
+	surface.ExtendBaseWidget(a)
+	return a
 }
 
 // --- argument construction ----------------------------------------------
@@ -131,13 +116,7 @@ func (a *interactionArea) fromDesktop(e *desktop.MouseEvent, clicks int) MouseEv
 }
 
 func (a *interactionArea) keyArgs(e *fyne.KeyEvent) KeyEventArgs {
-	return KeyEventArgs{
-		KeyCode: string(e.Name),
-		Shift:   a.lastMod&fyne.KeyModifierShift != 0,
-		Control: a.lastMod&fyne.KeyModifierControl != 0,
-		Alt:     a.lastMod&fyne.KeyModifierAlt != 0,
-		Super:   a.lastMod&fyne.KeyModifierSuper != 0,
-	}
+	return currentKeyArgs(e.Name, a.lastMod)
 }
 
 // --- pointer ------------------------------------------------------------
@@ -163,12 +142,27 @@ func (a *interactionArea) keyArgs(e *fyne.KeyEvent) KeyEventArgs {
 // the first click immediately and DoubleClick on the second rather than
 // waiting to find out which it was.
 func (a *interactionArea) Tapped(e *fyne.PointEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
+	// widget.Button.Tapped clears canvas focus before playing its animation.
+	// Run it first so a Click handler can give focus to the next field.
+	// Other controls retain their original event order.
+	button := a.activate != nil
+	if button {
+		if t, ok := a.content.(fyne.Tappable); ok {
+			t.Tapped(e)
+		}
+	}
 	now := time.Now()
 	if !a.lastTap.IsZero() && now.Sub(a.lastTap) <= doubleTapWindow() {
 		// A third rapid click starts a fresh sequence rather than reporting
 		// another double click, as Windows does.
 		a.lastTap = time.Time{}
 		a.owner.DoubleClick.Fire(a.owner.self(), a.mouseArgs(e.Position, MouseButtonLeft, 2))
+		if button || !a.owner.acceptsInput() {
+			return
+		}
 		if t, ok := a.content.(fyne.DoubleTappable); ok {
 			t.DoubleTapped(e)
 		} else if t, ok := a.content.(fyne.Tappable); ok {
@@ -181,6 +175,9 @@ func (a *interactionArea) Tapped(e *fyne.PointEvent) {
 
 	a.lastTap = now
 	a.owner.Click.Fire(a.owner.self(), a.mouseArgs(e.Position, MouseButtonLeft, 1))
+	if button || !a.owner.acceptsInput() {
+		return
+	}
 	if t, ok := a.content.(fyne.Tappable); ok {
 		t.Tapped(e)
 	}
@@ -202,9 +199,16 @@ func doubleTapWindow() time.Duration {
 // menu. This is also what finally makes Control.SetContextMenu work on
 // interactive controls - the overlay always wins the hit test.
 func (a *interactionArea) TappedSecondary(e *fyne.PointEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.MouseUp.Fire(a.owner.self(), a.mouseArgs(e.Position, MouseButtonRight, 1))
 	if a.owner.ctxMenu != nil {
-		a.owner.ctxMenu.showAt(a.content, e.AbsolutePosition)
+		a.owner.ctxMenu.showAt(a, e.AbsolutePosition)
+		return
+	}
+	if a.readOnly {
+		a.showReadOnlyMenu(e)
 		return
 	}
 	if t, ok := a.content.(fyne.SecondaryTappable); ok {
@@ -228,6 +232,9 @@ func (a *interactionArea) TappedSecondary(e *fyne.PointEvent) {
 // TouchDown focuses the overlay for a control that takes typing, so the
 // driver raises the on-screen keyboard, and forwards the touch on.
 func (a *interactionArea) TouchDown(e *mobile.TouchEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	if t, ok := a.content.(mobile.Touchable); ok {
 		t.TouchDown(e)
 	}
@@ -237,13 +244,14 @@ func (a *interactionArea) TouchDown(e *mobile.TouchEvent) {
 	// is also what keystrokes are routed through (see TypedRune), so this is
 	// the state that both keeps the keyboard up and raises KeyPress.
 	if _, wantsKeyboard := a.content.(mobile.Keyboardable); wantsKeyboard && a.owner.Enabled() {
-		if canvas := fyne.CurrentApp().Driver().CanvasForObject(a); canvas != nil {
-			canvas.Focus(a)
-		}
+		a.owner.Focus()
 	}
 }
 
 func (a *interactionArea) TouchUp(e *mobile.TouchEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	if t, ok := a.content.(mobile.Touchable); ok {
 		t.TouchUp(e)
 	}
@@ -266,6 +274,14 @@ func (a *interactionArea) Keyboard() mobile.KeyboardType {
 }
 
 func (a *interactionArea) MouseDown(e *desktop.MouseEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
+	if !a.owner.tabStop {
+		if _, ok := a.content.(fyne.Focusable); ok {
+			a.owner.Focus()
+		}
+	}
 	a.owner.MouseDown.Fire(a.owner.self(), a.fromDesktop(e, 1))
 	if m, ok := a.content.(desktop.Mouseable); ok {
 		m.MouseDown(e)
@@ -273,6 +289,9 @@ func (a *interactionArea) MouseDown(e *desktop.MouseEvent) {
 }
 
 func (a *interactionArea) MouseUp(e *desktop.MouseEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.MouseUp.Fire(a.owner.self(), a.fromDesktop(e, 1))
 	if m, ok := a.content.(desktop.Mouseable); ok {
 		m.MouseUp(e)
@@ -280,6 +299,9 @@ func (a *interactionArea) MouseUp(e *desktop.MouseEvent) {
 }
 
 func (a *interactionArea) MouseIn(e *desktop.MouseEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.MouseEnter.Fire(a.owner.self(), EventArgs{})
 	if h, ok := a.content.(desktop.Hoverable); ok {
 		h.MouseIn(e)
@@ -287,6 +309,9 @@ func (a *interactionArea) MouseIn(e *desktop.MouseEvent) {
 }
 
 func (a *interactionArea) MouseMoved(e *desktop.MouseEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.MouseMove.Fire(a.owner.self(), a.fromDesktop(e, 0))
 	if h, ok := a.content.(desktop.Hoverable); ok {
 		h.MouseMoved(e)
@@ -294,6 +319,9 @@ func (a *interactionArea) MouseMoved(e *desktop.MouseEvent) {
 }
 
 func (a *interactionArea) MouseOut() {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.MouseLeave.Fire(a.owner.self(), EventArgs{})
 	if h, ok := a.content.(desktop.Hoverable); ok {
 		h.MouseOut()
@@ -301,6 +329,9 @@ func (a *interactionArea) MouseOut() {
 }
 
 func (a *interactionArea) Scrolled(e *fyne.ScrollEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	args := a.mouseArgs(e.Position, MouseButtonNone, 0)
 	args.Delta = e.Scrolled.DY
 	a.owner.MouseWheel.Fire(a.owner.self(), args)
@@ -320,6 +351,9 @@ func (a *interactionArea) Scrolled(e *fyne.ScrollEvent) {
 // than the screen then only panned where bare background showed through:
 // drag a group box, a label or a button and nothing moved.
 func (a *interactionArea) Dragged(e *fyne.DragEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	if a.dragTarget == nil {
 		a.dragTarget = a.dragRecipient()
 		if a.dragTarget == nil {
@@ -454,6 +488,9 @@ func enclosingScroll(root, target fyne.CanvasObject) *container.Scroll {
 // Cursor forwards the underlying widget's cursor so hovering a TextBox
 // still shows a text caret rather than the default arrow.
 func (a *interactionArea) Cursor() desktop.Cursor {
+	if !a.owner.acceptsInput() {
+		return desktop.DefaultCursor
+	}
 	if c, ok := a.content.(desktop.Cursorable); ok {
 		return c.Cursor()
 	}
@@ -463,29 +500,41 @@ func (a *interactionArea) Cursor() desktop.Cursor {
 // --- focus and keys -----------------------------------------------------
 
 func (a *interactionArea) FocusGained() {
-	a.owner.GotFocus.Fire(a.owner.self(), EventArgs{})
-	if f, ok := a.content.(fyne.Focusable); ok {
-		f.FocusGained()
-	}
+	f, _ := a.content.(fyne.Focusable)
+	a.owner.focusGained(f)
 }
 
 func (a *interactionArea) FocusLost() {
-	a.owner.LostFocus.Fire(a.owner.self(), EventArgs{})
-	if f, ok := a.content.(fyne.Focusable); ok {
-		f.FocusLost()
-	}
+	f, _ := a.content.(fyne.Focusable)
+	a.owner.focusLost(f)
 }
 
 func (a *interactionArea) TypedRune(r rune) {
-	args := KeyPressEventArgs{KeyChar: r}
-	a.owner.KeyPress.Fire(a.owner.self(), args)
+	if a.owner.dispatchRune(r) || a.readOnly {
+		return
+	}
 	if f, ok := a.content.(fyne.Focusable); ok {
 		f.TypedRune(r)
 	}
 }
 
 func (a *interactionArea) TypedKey(e *fyne.KeyEvent) {
-	a.owner.KeyDown.Fire(a.owner.self(), a.keyArgs(e))
+	if a.owner.dispatchKey(a.keyArgs(e)) {
+		return
+	}
+	if a.activate != nil && (e.Name == fyne.KeySpace || e.Name == fyne.KeyReturn || e.Name == fyne.KeyEnter) {
+		a.activate()
+		return
+	}
+	if a.dialogKey(e.Name) {
+		return
+	}
+	if a.readOnly {
+		switch e.Name {
+		case fyne.KeyBackspace, fyne.KeyDelete, fyne.KeyEnter, fyne.KeyReturn, fyne.KeyTab:
+			return
+		}
+	}
 	if f, ok := a.content.(fyne.Focusable); ok {
 		f.TypedKey(e)
 	}
@@ -494,12 +543,18 @@ func (a *interactionArea) TypedKey(e *fyne.KeyEvent) {
 // KeyDown/KeyUp complete desktop.Keyable, which is what gives a control real
 // key-up notification (fyne.Focusable only reports key *down* via TypedKey).
 func (a *interactionArea) KeyDown(e *fyne.KeyEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	if k, ok := a.content.(desktop.Keyable); ok {
 		k.KeyDown(e)
 	}
 }
 
 func (a *interactionArea) KeyUp(e *fyne.KeyEvent) {
+	if !a.owner.acceptsInput() {
+		return
+	}
 	a.owner.KeyUp.Fire(a.owner.self(), a.keyArgs(e))
 	if k, ok := a.content.(desktop.Keyable); ok {
 		k.KeyUp(e)

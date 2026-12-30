@@ -20,7 +20,7 @@ type ColorDialog struct {
 
 // NewColorDialog mirrors `new ColorDialog()`.
 func NewColorDialog() *ColorDialog {
-	return &ColorDialog{Title: "Choose Color"}
+	return &ColorDialog{Title: dialogText("Choose Color", "Выбор цвета")}
 }
 
 // Show mirrors ColorDialog.ShowDialog(owner), displaying the picker modally
@@ -29,6 +29,9 @@ func NewColorDialog() *ColorDialog {
 // so unlike WinForms' ShowDialog() this never blocks the caller - callback
 // runs on the UI goroutine once the user picks a color.
 func (d *ColorDialog) Show(parent *Form, callback func(c Color)) {
+	if parent == nil {
+		return
+	}
 	dialog.ShowColorPicker(d.Title, d.Message, func(c Color) {
 		if callback != nil {
 			callback(c)
@@ -63,15 +66,14 @@ func NewColorPickerButton(text string, parent *Form) *ColorPickerButton {
 		dialog: NewColorDialog(),
 		form:   parent,
 	}
-	w := widget.NewButton(text, func() {
+	w := &widget.Button{Text: text, OnTapped: func() {
 		p.dialog.Show(p.form, func(c Color) {
 			p.SelectedColor = c
 			p.ColorChanged.Fire(p, EventArgs{})
 		})
-	})
+	}}
 	p.w = w
-	size := w.MinSize()
-	p.initBase(w, size.Width, size.Height)
+	p.initInteractive(w, 0, 0)
 	return p
 }
 

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Справочник GoForms</title>
+  <meta name="description" content="Справочник GoForms на русском языке. Поиск по типам, событиям, задачам и именам WinForms. Примеры можно копировать и запускать без доступа к сайту.">
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="../reference.css">
+  <script defer src="../api-data.js"></script>
+  <script defer src="../reference-index.js"></script>
+  <script defer src="../reference.js"></script>
+</head>
+<body class="reference">
+<a class="skip" href="#content">К содержанию</a>
+<header class="ref-bar">
+  <div class="bar-content">
+    <a class="ref-brand" href="#home">
+      <img src="../assets/logo.svg" width="32" height="32" alt="">
+      GoForms <span>Справочник</span>
+    </a>
+    <div class="lookup" role="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+      <input id="query" type="search" autocapitalize="off" spellcheck="false" autocomplete="off"
+             placeholder="Тип, событие или задача" aria-label="Поиск по справочнику"
+             role="combobox" aria-controls="matches" aria-expanded="false" aria-autocomplete="list">
+      <kbd>Ctrl K</kbd>
+      <div id="matches" role="listbox" aria-label="Результаты поиска" hidden></div>
+    </div>
+    <div class="bar-links">
+      <a href="guide.html" class="guide-link">Руководство</a>
+      <button id="theme" type="button" aria-label="Сменить тему" title="Сменить тему">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
+      </button>
+      <button type="button" id="browse" aria-controls="catalog" aria-expanded="false">Разделы</button>
+    </div>
+  </div>
+</header>
+<div class="ref-layout">
+  <nav id="catalog" aria-label="Разделы справочника"></nav>
+  <main id="content" tabindex="-1">
+    <noscript>Для поиска и просмотра примеров включите JavaScript. <a href="guide.html">Читать руководство без JavaScript</a>.</noscript>
+  </main>
+  <nav id="outline" aria-label="На этой странице"></nav>
+</div>
+<div id="feedback" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -30,6 +30,7 @@
       <a href="#controls">Controls</a>
       <a href="#install">Install</a>
       <a href="guide.html">Guide</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
     <div class="lang-switch">
@@ -127,10 +128,7 @@
         C# event. <code translate="no">Handle(h)</code> is <code translate="no">+=</code>,
         handlers run in the order they were added, and every signature is
         <code translate="no">(sender any, e T)</code>.</li>
-      <li><strong>Dialogs.</strong> <code translate="no">ShowDialog</code> returns a
-        <code translate="no">DialogResult</code>; message boxes, file pickers, folder and
-        colour pickers report through callbacks, because the toolkit draws them on the
-        UI goroutine and blocking it would deadlock.</li>
+        <li><strong>Dialogs.</strong> Call <code translate="no">ShowDialogAsync</code> from an event handler. Its callback receives the <code translate="no">DialogResult</code> after the child closes. Built-in message boxes and pickers also have callbacks.</li>
       <li><strong>Containers.</strong> Panel, GroupBox, TabControl, SplitContainer,
         FlowLayoutPanel, TableLayoutPanel — each laying its children out the way its
         WinForms counterpart does.</li>
@@ -239,8 +237,8 @@ mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</s
     </figure>
 
     <figure class="shot">
-      <img src="assets/designer-canvas.png" alt="VS Code with a GoForms form on the designer canvas, the selected control's properties and its events listed beside it.">
-      <figcaption>The designer editing ControlsForm. The panel on the right is the selected control: its name, bounds, properties and every event it can raise.</figcaption>
+      <img src="assets/designer-en.jpg" alt="Toolbox, canvas, properties and the selected control in the document outline" loading="lazy">
+      <figcaption>Find controls on the left. Edit properties, wire events and select nested controls on the right.</figcaption>
     </figure>
 
     <p>Every gesture, key and command is in <a href="guide.html#designer-basics">the guide</a>.</p>
@@ -324,22 +322,23 @@ mf.bsCustomers.<span class="f">Bind</span>(mf.txtName, <span class="s">"Text"</s
     <div class="split">
       <figure class="code">
         <figcaption>The framework</figcaption>
-<pre translate="no">go get github.com/Go-Forms/GoForms
+      <pre translate="no"><span class="c"># From the GoForms checkout</span>
+go run ./examples/participants
+go run ./cmd/goforms new ./work/task1
+go run ./work/task1
 
-<span class="c"># Or run the showcase, which is every control</span>
-<span class="c"># and layout in one application:</span>
-git clone git@github.com:Go-Forms/GoFormsShowcase.git
-<span class="k">cd</span> GoFormsShowcase &amp;&amp; go run .</pre>
+<span class="c"># Published release for a separate module</span>
+go get github.com/Go-Forms/GoForms@latest</pre>
       </figure>
 
       <figure class="code">
         <figcaption>The designer</figcaption>
-<pre translate="no"><span class="c"># From the latest release:</span>
-code --install-extension goforms-designer-<span data-latest-version>0.13.0</span>.vsix
+<pre translate="no"><span class="c"># Install from VS Code Marketplace</span>
+code --install-extension goforms.goforms-designer
 
-<span class="c"># Then, in VS Code:</span>
-<span class="c">#   Ctrl+Shift+P -> "GoForms: Create New Project..."</span>
-<span class="c"># Open any *-designer.go file to get the canvas.</span></pre>
+<span class="c"># VS Code command palette</span>
+<span class="c"># Ctrl+Shift+P → GoForms: Quick Start</span>
+<span class="c"># EN switches the designer to English</span></pre>
       </figure>
     </div>
 
@@ -347,7 +346,7 @@ code --install-extension goforms-designer-<span data-latest-version>0.13.0</span
     <ul class="facts">
       <li><a href="https://github.com/Go-Forms/GoForms">GoForms</a> — the framework:
         controls, layout, events, dialogs, theming.</li>
-      <li><a href="https://github.com/Go-Forms/GoFormsDesigner">GoFormsDesigner</a> — the
+      <li><a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a> — the
         VS Code extension and the Go tool that parses and rewrites designer files.</li>
       <li><a href="https://github.com/Go-Forms/GoFormsShowcase">GoFormsShowcase</a> — one
         form per subject, with a live event log, so anything on this page can be checked
@@ -365,6 +364,7 @@ code --install-extension goforms-designer-<span data-latest-version>0.13.0</span
     <span>GoForms — MIT licensed.</span>
     <nav>
       <a href="guide.html">Guide</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="datagridview.html">DataGridView</a>
       <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/controls.md">Controls</a>
       <a href="https://github.com/Go-Forms/GoForms/blob/main/docs/layout.md">Layout</a>
@@ -374,28 +374,6 @@ code --install-extension goforms-designer-<span data-latest-version>0.13.0</span
     </nav>
   </div>
 </footer>
-
-<script>
-// The install command names a version, and a version pinned in HTML is wrong
-// from the next release onwards. Ask GitHub what the latest one is; the text
-// already in the page is the fallback, so a blocked or rate-limited request
-// leaves a command that still works.
-(function () {
-	var slots = document.querySelectorAll('[data-latest-version]');
-	if (!slots.length || !window.fetch) return;
-
-	fetch('https://api.github.com/repos/Go-Forms/GoFormsDesigner/releases/latest')
-		.then(function (r) { return r.ok ? r.json() : null; })
-		.then(function (data) {
-			var tag = data && data.tag_name;
-			if (!tag) return;
-			var version = String(tag).replace(/^v/, '');
-			if (!/^\d+\.\d+\.\d+$/.test(version)) return;
-			slots.forEach(function (el) { el.textContent = version; });
-		})
-		.catch(function () { /* keep the fallback */ });
-})();
-</script>
 
 </body>
 </html>

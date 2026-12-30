@@ -1,7 +1,10 @@
 package goforms
 
 import (
+	"bytes"
+	"fmt"
 	"image"
+	"image/draw"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -111,4 +114,152 @@ func abs32(v int32) int32 {
 		return -v
 	}
 	return v
+}
+
+func gridCapture(g *DataGridView) func() []byte {
+	cv := fyne.CurrentApp().Driver().CanvasForObject(g.Object())
+	return func() []byte { return captureGridPixels(cv) }
+}
+
+func captureGridPixels(cv fyne.Canvas) []byte {
+	img := cv.Capture()
+	dst := image.NewRGBA(img.Bounds())
+	draw.Draw(dst, dst.Bounds(), img, img.Bounds().Min, draw.Src)
+	return dst.Pix
+}
+
+// Compare against an empty grid painted by the same Fyne driver. A stale
+// scroll offset used to leave the last viewport on screen after Clear.
+func TestGridPaintAfterScrolledClear(t *testing.T) {
+	g := visibleGrid(t)
+	g.SetAllowUserToAddRows(true)
+	capture := gridCapture(g)
+	empty := capture()
+	g.AddRows(gridSampleRows(64)...)
+	g.ScrollToBottom()
+	full := capture()
+	g.Clear()
+	cleared := capture()
+	if bytes.Equal(full, cleared) || !bytes.Equal(empty, cleared) {
+		t.Fatal("Clear must restore the empty viewport after scrolling")
+	}
+}
+
+func TestGridBoundViewportAfterFilter(t *testing.T) {
+	for _, height := range []float32{30, 42} {
+		t.Run(fmt.Sprint(height), func(t *testing.T) {
+			g := visibleGrid(t)
+			g.SetRowHeight(height)
+			type item struct{ ID, Name, Qty string }
+			full := make([]item, 1000)
+			for i, row := range gridSampleRows(len(full)) {
+				full[i] = item{row[0], row[1], row[2]}
+			}
+			view := full[10:14]
+			source := NewBindingSource()
+			source.SetDataSource(&view)
+			source.SetPosition(2)
+			g.SetDataSource(source)
+			capture := gridCapture(g)
+			want := capture()
+
+			for _, batched := range []bool{false, true} {
+				view = full
+				source.ResetBindingsAt(len(view) - 1)
+				if g.SelectedRow() != 999 {
+					t.Fatalf("selected row after growing = %d", g.SelectedRow())
+				}
+				g.ScrollToBottom()
+				if batched {
+					g.BeginUpdate()
+				}
+				view = full[10:14]
+				source.ResetBindingsAt(2)
+				if batched {
+					g.EndUpdate()
+				}
+				if got := capture(); !bytes.Equal(got, want) {
+					t.Errorf("filtered viewport differs after scrolling (batch %t)", batched)
+				}
+				if g.SelectedRow() != 2 || g.Cell(2, 1) != view[2].Name {
+					t.Errorf("filtered selection not restored (batch %t)", batched)
+				}
+			}
+		})
+	}
+}
+
+func TestGridCaptionMatchesLabel(t *testing.T) {
+	test.NewApp()
+	label := widget.NewLabel("")
+	label.Truncation = fyne.TextTruncateEllipsis
+	caption := newGridCaption()
+	w := test.NewWindow(label)
+	defer w.Close()
+	w.SetPadded(false)
+	for _, tc := range []struct {
+		text  string
+		align fyne.TextAlign
+		width float32
+	}{
+		{"Первая строка", fyne.TextAlignLeading, 230},
+		{"123,45", fyne.TextAlignTrailing, 120},
+		{"Длинное название команды с многоточием", fyne.TextAlignCenter, 116},
+		{"Зал Б\nРяд 12", fyne.TextAlignCenter, 136},
+		{"", fyne.TextAlignLeading, 75},
+		{"123,45", fyne.TextAlignLeading, 120},
+	} {
+		size := fyne.NewSize(tc.width, 72)
+		w.SetContent(label)
+		w.Resize(size)
+		setGridLabel(label, tc.text, tc.align)
+		want := captureGridPixels(w.Canvas())
+		w.SetContent(caption)
+		w.Resize(size)
+		caption.setText(tc.text, tc.align)
+		if got := captureGridPixels(w.Canvas()); !bytes.Equal(got, want) {
+			t.Errorf("different layout for %q at width %v", tc.text, tc.width)
+		}
+		if caption.AccessibilityLabel() != label.AccessibilityLabel() ||
+			caption.AccessibilityRole() != label.AccessibilityRole() {
+			t.Errorf("missing accessibility text or role for %q", tc.text)
+		}
+	}
+}
+
+func TestGridFilterSharesFinalOffsetWithExplicitScroll(t *testing.T) {
+	g := visibleGrid(t)
+	g.SetRowHeight(42)
+	type item struct{ ID, Name, Qty string }
+	full := make([]item, 1000)
+	for i, row := range gridSampleRows(len(full)) {
+		full[i] = item{row[0], row[1], row[2]}
+	}
+	view := full
+	source := NewBindingSource()
+	source.SetDataSource(&view)
+	g.SetDataSource(source)
+	capture := gridCapture(g)
+	for _, selected := range []int{499, 0} {
+		view = full
+		// In the second case the selection doesn't change. The user had
+		// scrolled to inspect another record when the filter arrived.
+		if selected == 0 {
+			source.ResetBindingsAt(0)
+		} else {
+			source.ResetBindingsAt(999)
+		}
+		g.ScrollToBottom()
+		view = full[:500]
+		source.ResetBindingsAt(selected)
+		got := capture()
+		if selected == 0 {
+			g.ScrollToTop()
+		} else {
+			g.ScrollToBottom()
+		}
+		if want := capture(); !bytes.Equal(got, want) {
+			t.Errorf("viewport left in the wrong position after selecting %d", selected)
+		}
+	}
 }

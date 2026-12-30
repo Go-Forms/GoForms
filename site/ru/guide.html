@@ -24,7 +24,7 @@
       <a href="index.html">Главная</a>
       <a href="guide.html">Руководство</a>
       <a href="datagridview.html">DataGridView</a>
-      <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Справочник</a>
+      <a href="reference.html">Справочник</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
     <div class="lang-switch">
@@ -91,15 +91,15 @@
 <section id="install">
 <h2>Установка</h2>
 
-<p>
-  GoForms — обычный Go-модуль. Ни вендоринга, ни директивы
-  <code translate="no">replace</code> не требуется:
-</p>
-
-<figure class="code">
-  <figcaption translate="no">терминал</figcaption>
-<pre translate="no">go get github.com/Go-Forms/GoForms</pre>
-</figure>
+    <p>Для примеров из этой версии откройте терминал в корневой папке GoForms. Для окна понадобятся Go 1.23 или новее и <a href="https://docs.fyne.io/started/quick/">зависимости Fyne</a>.</p>
+    <figure class="code">
+      <figcaption translate="no">Проект в текущем модуле</figcaption>
+      <pre translate="no">go run ./cmd/goforms new ./work/task1
+go run ./cmd/goforms form DetailsForm ./work/task1
+go run ./work/task1</pre>
+    </figure>
+    <p>Посмотрите <a href="reference.html#start">первый пример</a> или запустите готовую задачу с таблицей и CSV через <code translate="no">go run ./examples/participants</code>.</p>
+    <p>Для установки опубликованной версии в своём модуле выполните <code translate="no">go get github.com/Go-Forms/GoForms@latest</code>. В ней могут отсутствовать новые функции из исходного кода.</p>
 
 <p>
   Путь модуля и имя пакета различаются — для Go это нормально, но увидеть стоит
@@ -322,20 +322,10 @@
 
 <h3>1. Никогда не блокируйте внутри обработчика</h3>
 
-<p>
-  Всё, что ждёт, — HTTP-запрос, обращение к базе,
-  <code translate="no">time.Sleep</code> и в особенности
-  <code translate="no">ShowDialog()</code> — должно выполняться в горутине,
-  которую вы запустили сами.
-</p>
+    <p>Вынесите долгий запрос или чтение файла в фоновую горутину. Значения полей прочитайте до её запуска. Окно для ответа откройте прямо в обработчике через <code translate="no">ShowDialogAsync</code>.</p>
 
-<h3>2. Возвращайтесь через <code translate="no">fyne.Do</code></h3>
-
-<p>
-  Выйдя из UI-горутины, вы не имеете права трогать контролы. Возвращайтесь
-  через <code translate="no">fyne.Do</code> — он ставит функцию в очередь на
-  выполнение в UI-горутине.
-</p>
+    <h3>2. Покажите результат через <code translate="no">BeginInvoke</code></h3>
+    <p>Метод формы ставит функцию в очередь интерфейса. В ней можно обновлять контролы. Если форма уже закрыта, функция не выполнится.</p>
 
 <div class="compare">
   <figure class="code">
@@ -346,7 +336,10 @@
 	<span class="c">// Блокирует ту самую горутину, которая должна</span>
 	<span class="c">// рисовать индикатор, так что он не появится.</span>
 	rows := <span class="f">fetchFromServer</span>()
-	mf.grid.<span class="f">SetRows</span>(rows)
+	mf.grid.<span class="f">BeginUpdate</span>()
+	<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+	mf.grid.<span class="f">Clear</span>()
+	mf.grid.<span class="f">AddRows</span>(rows...)
 }</pre>
   </figure>
 
@@ -360,8 +353,11 @@
 	<span class="k">go func</span>() {
 		rows := <span class="f">fetchFromServer</span>()  <span class="c">// вне UI-потока</span>
 
-		<span class="f">fyne.Do</span>(<span class="k">func</span>() {          <span class="c">// обратно в него</span>
-			mf.grid.<span class="f">SetRows</span>(rows)
+		mf.<span class="f">BeginInvoke</span>(<span class="k">func</span>() {          <span class="c">// обратно в него</span>
+			mf.grid.<span class="f">BeginUpdate</span>()
+			<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+			mf.grid.<span class="f">Clear</span>()
+			mf.grid.<span class="f">AddRows</span>(rows...)
 			mf.status.<span class="f">SetText</span>(<span class="s">"Ready"</span>)
 		})
 	}()
@@ -369,12 +365,7 @@
   </figure>
 </div>
 
-<p>
-  <code translate="no">fyne.Do</code> живёт в
-  <code translate="no">fyne.io/fyne/v2</code>, поэтому файл, который его
-  использует, импортирует Fyne напрямую. Это единственное место, где GoForms
-  не прячет Fyne, — потому что поток, в который ставится задача, принадлежит ему.
-</p>
+    <p>Здесь <code translate="no">rows</code> имеет тип <code translate="no">[][]string</code>. Для одновременной очистки и загрузки таблицы вызовите <code translate="no">BeginUpdate</code> и <code translate="no">EndUpdate</code> в одной функции. <a href="reference.html#recipe/Form_background">Полный пример фоновой задачи</a>.</p>
 
 <div class="note warn">
   <span class="note-title">Как это выглядит</span>
@@ -442,21 +433,12 @@
 <section id="modal">
 <h2>Модальные формы и результат</h2>
 
-<p>
-  <code translate="no">ShowDialog()</code> блокирует до закрытия формы и
-  возвращает её <code translate="no">DialogResult</code> — форма та же, что в
-  WinForms. Важное отличие в том, <em>откуда</em> его можно вызывать.
-</p>
-
-<div class="note warn">
-  <span class="note-title">Всегда из горутины</span>
-  <p>
-    <code translate="no">ShowDialog()</code> блокирует ту горутину, из которой
-    вызван. Из обработчика клика это UI-горутина — та самая, которая должна
-    нарисовать диалог, которого вы ждёте. Приложение встаёт в дедлок само с
-    собой, а диалог так и не появляется.
-  </p>
-</div>
+    <p>Создайте дочернюю форму в обработчике. Вызовите <code translate="no">ShowDialogAsync</code> и передайте функцию, которая получит результат после закрытия. Обработчик сразу вернёт управление приложению.</p>
+    <p>Пока виден диалог, другие открытые формы GoForms не принимают ввод. Крестик диалога возвращает <code translate="no">DialogCancel</code>. Для независимого окна вызовите <code translate="no">Show()</code> и подпишитесь на <code translate="no">Closed</code>.</p>
+    <div class="note warn">
+      <span class="note-title">Не вызывайте ShowDialog() внутри обработчика</span>
+      <p>Блокирующий вариант ждёт результата и подходит только для фоновой горутины при работающем цикле интерфейса. <a href="reference.html#recipe/Form_dialog">Скопировать пример с двумя кнопками</a>.</p>
+    </div>
 
 <div class="compare">
   <figure class="code">
@@ -477,14 +459,12 @@
 <pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnAbout_Click</span>(
 	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
 ) {
-	<span class="k">go func</span>() {
-		dlg := <span class="f">aboutform.NewAboutForm</span>()
-		result := dlg.<span class="f">ShowDialog</span>()   <span class="c">// блокирует здесь</span>
-
-		<span class="k">if</span> result == goforms.DialogOK {
-			<span class="f">fyne.Do</span>(<span class="k">func</span>() { mf.<span class="f">applyChanges</span>() })
-		}
-	}()
+    dlg := <span class="f">aboutform.NewAboutForm</span>()
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(result <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> result == goforms.DialogOK {
+            mf.<span class="f">applyChanges</span>()
+        }
+    })
 }</pre>
   </figure>
 </div>
@@ -569,10 +549,7 @@
 <h2>Передача данных в обе стороны</h2>
 
 <p>
-  <code translate="no">ShowDialog</code> возвращает только
-  <code translate="no">DialogResult</code>. Всё, что богаче, едет на структуре
-  самого диалога — ровно то же, что C# делает публичным свойством, и потому
-  конструктор и поля добавляете вы.
+      Функция, переданная в <code translate="no">ShowDialogAsync</code>, получает <code translate="no">DialogResult</code>. Для передачи данных храните результат в открытом поле структуры диалога.
 </p>
 
 <h4>Внутрь: аргумент конструктора</h4>
@@ -599,9 +576,7 @@
 	*<span class="t">goforms.Form</span>
 	<span class="c">// ... designer fields ...</span>
 
-	<span class="c">// Result — то, что вызывающий читает, когда ShowDialog вернул OK.</span>
-	<span class="c">// Читать безопасно тогда и только тогда: ShowDialog не вернётся,</span>
-	<span class="c">// пока форма не закрыта, так что писать в него уже некому.</span>
+    <span class="c">// Читайте Result в обработчике результата DialogOK.</span>
 	Result <span class="t">Customer</span>
 }
 
@@ -619,27 +594,18 @@
 <pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnEdit_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
 	selected := mf.<span class="f">selectedCustomer</span>()
 
-	<span class="k">go func</span>() {
-		dlg := <span class="f">NewEditCustomerFormFor</span>(selected)
-
-		<span class="k">if</span> dlg.<span class="f">ShowDialog</span>() == goforms.DialogOK {
-			saved := dlg.Result
-			<span class="f">fyne.Do</span>(<span class="k">func</span>() { mf.<span class="f">applyCustomer</span>(saved) })
-		}
-	}()
+    dlg := <span class="f">NewEditCustomerFormFor</span>(selected)
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(r <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> r == goforms.DialogOK {
+            mf.<span class="f">applyCustomer</span>(dlg.Result)
+        }
+    })
 }</pre>
 </figure>
 
 <div class="note">
-  <span class="note-title">Читайте поле до fyne.Do, а не внутри</span>
-  <p>
-    <code translate="no">saved := dlg.Result</code> выполняется в горутине,
-    которой принадлежит <code translate="no">dlg</code>, и в UI-горутину
-    переезжает копия. Чтение <code translate="no">dlg.Result</code> изнутри
-    замыкания было бы обращением второй горутины к памяти диалога — здесь
-    практически безобидным, но это ровно та конструкция, на которую
-    <code translate="no">go test -race</code> и создан ругаться.
-  </p>
+      <span class="note-title">Меняйте основную запись после подтверждения</span>
+      <p>Дайте форме копию записи и примените изменения только после <code translate="no">DialogOK</code>. Результат и контролы доступны внутри функции обратного вызова. Перед запуском фонового сохранения сделайте отдельную копию данных.</p>
 </div>
 </section>
 
@@ -722,7 +688,7 @@
   <thead><tr><th>Что нужно</th><th>Что использовать</th></tr></thead>
   <tbody>
     <tr><td>Вспомогательное окно, которое пользователь держит открытым рядом с главным</td><td>Вторая форма, <code translate="no">Show()</code></td></tr>
-    <tr><td>Ответ, без которого дальше ничего не происходит</td><td>Вторая форма, <code translate="no">ShowDialog()</code> в горутине</td></tr>
+            <tr><td>Нужен ответ из другой формы</td><td><code translate="no">ShowDialogAsync</code> и обработчик результата</td></tr>
     <tr><td>То же окно, показывающее другое содержимое</td><td><code translate="no">ViewContainer</code> с <code translate="no">TabsHidden</code></td></tr>
     <tr><td>Страницы, между которыми выбирает сам пользователь</td><td><code translate="no">TabControl</code> или <code translate="no">ViewContainer</code> с видимой полосой</td></tr>
   </tbody>
@@ -1090,9 +1056,7 @@ f.table.<span class="f">AddControlSpanning</span>(wide, <span class="n">0</span>
 <h3>События, которые есть у каждого контрола</h3>
 
 <p>
-  Помимо собственных событий, каждый контрол наследует набор взаимодействия от
-  <code translate="no">Control</code>. Панель событий в дизайнере рисует между
-  ними разделитель, чтобы было видно, где что.
+      Конкретные элементы получают общие события через <code translate="no">ControlBase</code>. У составных элементов ввод может уйти вложенному виджету. Для списка используйте <code translate="no">SelectedIndexChanged</code>, для таблицы — <code translate="no">CellClick</code>. <a href="reference.html#recipe/Form_keyPreview">Пример обработки клавиш на форме</a>.
 </p>
 
 <div class="table-wrap">
@@ -1189,9 +1153,7 @@ mf.grid.<span class="f">SetContextMenu</span>(menu)</pre>
 </figure>
 
 <p>
-  Правый клик доходит до каждого контрола, включая те, на которых Fyne его
-  обычно проглатывает: GoForms кладёт поверх виджетов слой взаимодействия, а не
-  полагается на то, что каждый виджет перешлёт событие сам.
+      Проверьте <code translate="no">ContextMenuSupported()</code> перед назначением меню. У таблицы, <code translate="no">ListBox</code>, <code translate="no">ListView</code> и подписей узлов <code translate="no">TreeView</code> правый щелчок сохраняет выделение. У редактора ячейки своё меню. <a href="reference.html#recipe/ContextMenu_lists">Пример со списком и деревом</a>. <a href="reference.html#recipe/DataGridView_contextMenu">Пример для таблицы</a>.
 </p>
 </section>
 
@@ -1269,7 +1231,7 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 
 <p>
   Таймер — для периодической работы с интерфейсом. Для одной долгой операции
-  берите горутину и <code translate="no">fyne.Do</code>, как в разделе
+  берите горутину и <code translate="no">BeginInvoke</code>, как в разделе
   <a href="#ui-thread">Правило UI-потока</a>: таймер, сработавший, пока
   предыдущий тик ещё выполняется, встанет за ним в очередь.
 </p>
@@ -1277,20 +1239,24 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 
 <!-- ================================================================== -->
 <section id="designer-basics">
-<h2>Дизайнер: холст и выделение</h2>
+<h2>Конструктор форм в VS Code</h2>
 
-<p>
-  Откройте любой <code translate="no">*-designer.go</code> — вместо текстового
-  редактора откроется дизайнер. <strong>GoForms: Open as Text</strong>
-  переключает на исходник, а кнопка в заголовке вкладки возвращает обратно.
-</p>
+<p>Установите <a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a>.
+В палитре команд выберите <strong>GoForms: Быстрый старт</strong>. Выберите папку, задайте имя проекта и нажмите
+<strong>Добавить поле и кнопку</strong> под формой. Дважды щёлкните кнопку и впишите в обработчик
+<code translate="no">mf.textBox1.SetText("Привет!")</code>. Сохраните файл, нажмите <kbd>Shift</kbd>+<kbd>F7</kbd> и выберите <strong>Запуск</strong>.</p>
+
+<p>Начиная с версии 0.14 панель элементов находится слева, свойства и структура формы справа.
+<kbd>Alt</kbd>+<kbd>1</kbd> открывает поиск элементов, <kbd>Alt</kbd>+<kbd>2</kbd> ищет свойства,
+<kbd>Alt</kbd>+<kbd>3</kbd> ищет события. Чтобы временно убрать панели, нажмите <kbd>Alt</kbd>+<kbd>0</kbd>.
+Справка по выбранному элементу открывается без интернета по <kbd>Alt</kbd>+<kbd>F1</kbd>.</p>
 
 <div class="table-wrap">
 <table>
   <thead><tr><th>Жест</th><th>Что делает</th></tr></thead>
   <tbody>
     <tr><td>Перетащить контрол</td><td>Двигает его. Края привязываются к левому, правому краю и центру соседей, а в месте совпадения рисуется направляющая.</td></tr>
-    <tr><td>Потянуть угловой ползунок</td><td>Меняет размер. Ползунок появляется только у выделенного контрола.</td></tr>
+    <tr><td>Потянуть маркер на границе выделения</td><td>Поменять размер элемента с любой стороны или за угол. Esc отменяет перетаскивание.</td></tr>
     <tr><td>Потянуть правый или нижний край формы</td><td>Меняет её ширину или высоту. Краевой ползунок двигает только свою ось.</td></tr>
     <tr><td>Потянуть угол формы</td><td>Меняет обе сразу.</td></tr>
     <tr><td>Клик с <kbd>Ctrl</kbd> или <kbd>Shift</kbd></td><td>Расширяет выделение. Перетаскивание любого участника двигает всю группу.</td></tr>
@@ -1344,13 +1310,13 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
   <figcaption>Меню по правому клику, как в Visual Studio.</figcaption>
 </figure>
 <figure class="shot">
-  <img src="../assets/designer-outline.png" alt="Вкладка Outline: форма деревом - MainForm, её кнопки и метка, группа grpDetails с дочерними контролами, сетка - и список Components с menuStrip1, bsCustomers и toolTip1." loading="lazy">
-  <figcaption>Outline: сначала самые верхние, компоненты ниже.</figcaption>
+  <img src="../assets/designer-ru.jpg" alt="Панель элементов, форма, свойства и дерево выделенной кнопки" loading="lazy">
+      <figcaption>Ищите элементы слева. Справа меняйте свойства, подключайте события и выбирайте элементы в дереве формы.</figcaption>
 </figure>
 </div>
 
 <ul>
-  <li><strong>Outline</strong> - третья вкладка - показывает форму деревом, с половинами SplitContainer и страницами TabControl. Перетащите контрол на контейнер, чтобы переложить его внутрь, или выше/ниже другого, чтобы сменить z-порядок; правый клик по строке даёт то же меню, что на холсте.</li>
+  <li><strong>Структура формы</strong> находится под свойствами. Перетащите элемент в контейнер или измените порядок соседних элементов. Контекстное меню доступно и в дереве, и на форме.</li>
   <li><strong>Компоненты</strong> - Timer, диалоги, ToolTip, ContextMenu, MenuStrip, BindingSource - попадают в лоток под холстом. Выделите компонент там, чтобы править его.</li>
   <li><strong>MenuStrip формы</strong> рисуется полосой меню над холстом. Его пункты - дерево в панели: обработчик клика на пункт, ⇥ и ⇤ для вложения, разделители, ✓ чтобы отключить пункт.</li>
   <li><strong>Таблицы и потоки</strong> раскладывают контролы на холсте так, как будет при запуске: брошенный в таблицу контрол попадает в ячейку под мышью, а у контрола в таблице есть группа <em>Cell</em>; стрелки двигают контрол по потоку.</li>
@@ -1368,6 +1334,10 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 <h2>Свойства и события</h2>
 
 <h3>Панель свойств</h3>
+<figure class="shot">
+  <img src="../assets/events-ru.jpg" alt="Обработчик btnGreet_Click на панели событий" loading="lazy">
+  <figcaption>У события Click уже есть обработчик. Стрелка открывает метод, крестик отключает его и сохраняет код.</figcaption>
+</figure>
 
 <div class="table-wrap">
 <table>
@@ -1460,7 +1430,9 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 <table>
   <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
   <tbody>
-    <tr><td><strong>GoForms: Create New Project…</strong></td><td>Создаёт приложение — <code translate="no">go.mod</code>, <code translate="no">main.go</code>, <code translate="no">MainForm</code> — из пустого шаблона или из примера. Спрашивает, брать ли опубликованный модуль или локальный чекаут (по умолчанию опубликованный, ему ничего не нужно на диске) и как проект должен выглядеть: стандартный вид, светлая или тёмная схема, либо пустая тема.</td></tr>
+    <tr><td><strong>GoForms: Быстрый старт</strong></td><td>Создать проект с пустой главной формой.</td></tr>
+    <tr><td><strong>GoForms: Создать проект…</strong></td><td>Выбрать шаблон. В дополнительных настройках можно изменить тему или подключить локальную копию библиотеки.</td></tr>
+    <tr><td><strong>GoForms: Открыть руководство конструктора</strong></td><td>Открыть справку по формам и сочетаниям клавиш.</td></tr>
     <tr><td><strong>GoForms: New Form…</strong></td><td>Добавляет пару <code translate="no">&lt;Name&gt;.go</code> + <code translate="no">&lt;Name&gt;-designer.go</code> в любую папку: пустую форму, диалог, «О программе», форму входа или заставку. Есть и в контекстном меню папки в проводнике.</td></tr>
     <tr><td><strong>GoForms: Open Visual Designer</strong></td><td>Открывает дизайнер для текущего файла.</td></tr>
     <tr><td><strong>GoForms: Open as Text</strong></td><td>Обратное действие — обычный исходник на Go.</td></tr>
@@ -1523,6 +1495,7 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 <!-- ================================================================== -->
 <section id="designer-theme">
 <h2>Редактор тем</h2>
+<figure class="shot"><img src="../assets/theme-ru.jpg" alt="Выбор цветов слева и предварительный просмотр окна справа" loading="lazy"></figure>
 
 <p>
   Весь вид приложения — это один литерал <code translate="no">goforms.Theme</code>:
@@ -1751,11 +1724,11 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
     <tr><td><code translate="no">void H(object s, EventArgs e)</code></td><td><code translate="no">func H(sender any, e goforms.EventArgs)</code></td></tr>
     <tr><td><code translate="no">Controls.Add(c)</code></td><td><code translate="no">AddControl(c)</code></td></tr>
     <tr><td><code translate="no">form.Show()</code></td><td><code translate="no">form.Show()</code></td></tr>
-    <tr><td><code translate="no">form.ShowDialog()</code></td><td><code translate="no">form.ShowDialog()</code> — <strong>из горутины</strong></td></tr>
+        <tr><td><code translate="no">form.ShowDialog()</code></td><td><code translate="no">form.ShowDialogAsync(done)</code></td></tr>
     <tr><td><code translate="no">DialogResult = OK; Close()</code></td><td><code translate="no">CloseWithResult(goforms.DialogOK)</code></td></tr>
     <tr><td><code translate="no">MessageBox.Show(...)</code> возвращает значение</td><td><code translate="no">ShowMessageBox(..., func(r DialogResult))</code> вызывает колбэк</td></tr>
     <tr><td><code translate="no">e.Cancel = true</code> в <code translate="no">FormClosing</code></td><td>то же самое, на <code translate="no">*goforms.CancelEventArgs</code></td></tr>
-    <tr><td><code translate="no">Invoke</code> / <code translate="no">BeginInvoke</code></td><td><code translate="no">fyne.Do(func(){ … })</code></td></tr>
+    <tr><td><code translate="no">Invoke</code> / <code translate="no">BeginInvoke</code></td><td><code translate="no">form.BeginInvoke(func(){ … })</code></td></tr>
     <tr><td><code translate="no">Anchor = Top | Right</code></td><td><code translate="no">SetAnchor(goforms.AnchorTop | goforms.AnchorRight)</code></td></tr>
     <tr><td><code translate="no">Dock = DockStyle.Fill</code></td><td><code translate="no">SetDock(goforms.DockFill)</code></td></tr>
     <tr><td><code translate="no">Application.Run(new MainForm())</code></td><td><code translate="no">goforms.Run(NewMainForm().Form)</code></td></tr>
@@ -1827,12 +1800,8 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
   контролам, которых уже нет.
 </p>
 
-<h3>Читайте результат диалога до перехода между горутинами</h3>
-<p>
-  Скопируйте нужное из диалога в той горутине, которой он принадлежит, и
-  передавайте копию в <code translate="no">fyne.Do</code> — см.
-  <a href="#passing-data">Передача данных в обе стороны</a>.
-</p>
+    <h3>Передайте в фоновую задачу копию результата</h3>
+    <p>Прочитайте данные из диалога в функции, переданной в <code translate="no">ShowDialogAsync</code>. В горутине используйте копию. См. <a href="#passing-data">передачу данных между формами</a>.</p>
 </section>
 
 <section>
@@ -1854,7 +1823,7 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
       <a href="index.html">Главная</a>
       <a href="guide.html">Руководство</a>
       <a href="datagridview.html">DataGridView</a>
-      <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Справочник</a>
+      <a href="reference.html">Справочник</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
   </div>

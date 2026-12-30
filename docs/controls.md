@@ -1,9 +1,9 @@
 # Controls
 
-Thirty-four control types, grouped the way the Visual Studio toolbox groups
-them. Every one is a `Control`: it has `SetBounds`, `SetAnchor`, `SetDock`,
-`SetVisible`, `SetEnabled`, a context menu, and the full interaction event set
-described in [events.md](events.md).
+The toolbox below groups controls by purpose. Concrete visual controls share
+`SetBounds`, `SetAnchor`, `SetDock`, `SetVisible` and `SetEnabled`. Composite
+widgets may handle input internally. See [events](events.md) and check
+`ContextMenuSupported()` before depending on a right-click action.
 
 ![Controls](images/form-controls.png)
 
@@ -35,6 +35,19 @@ described in [events.md](events.md).
 `RichTextBox` renders **Markdown**, not RTF - that is the format Fyne's
 `RichText` parses. It is the one deliberate departure from the WinForms
 original.
+
+### Editing and lists
+
+`TextBox` supports `Clear`, `AppendText`, `SelectAll`, `SelectedText` and
+`TextLength` (Unicode code points). `SetReadOnly(true)` keeps selection and
+copy available. `MaskedTextBox` checks a manually typed format. For example,
+`LL-000` accepts `АБ-123` including the hyphen. See [mask cases](../mask_test.go).
+
+Use `AddItem` or `AddItems` on a local `ListBox` or `ComboBox`. Both return
+the first added index. An empty batch or a bound list returns `-1`. Use
+`RemoveAt`, `Clear` or `SetItems` for local lists. Change bound options via
+their `BindingSource`. `SelectedIndex()` is zero-based, with `-1` for no
+selection. Keep displayed labels distinct when using a combo box.
 
 ## Containers
 
@@ -115,8 +128,14 @@ grid.SetGridLines(true)
 
 tree := goforms.NewTreeView()
 root := tree.AddNode(nil, "Project")
-tree.AddNode(root, "main.go")
+files := tree.AddNodes(root, "main.go", "model.go")
+tree.SetSelectedNode(files[0])
 ```
+
+Use `BeginUpdate` and `EndUpdate` for a loop that fills several branches. Select
+or expand nodes after the batch. Use `TreeNode.Tag` to store a key, `Parent()`
+to find the parent, `SetNodeText` to rename a node and `RemoveNode` to remove
+its subtree. See [the tree examples](../example_tree_test.go).
 
 `DataGridView` supports frozen columns and rows, per-column alignment and
 sizing modes, read-only cells, and click-then-click-again editing.
@@ -153,8 +172,8 @@ grid.SetColumnAlign(2, goforms.AlignRight)           // the header too
 grid.SetColumnReadOnly(0, true)                      // the rest stay editable
 ```
 
-Editing is the DataGridView gesture: a click selects a cell, a second click on
-it opens its editor, and typing on a selected cell opens the editor with what
+A click selects a cell. A second click or F2 opens its editor. Typing on
+a selected cell opens the editor with what
 was typed in place of the text. Enter or Escape closes it; an edit is applied
 as it is typed. While an editor is open, Delete and the arrows work on its
 text.
@@ -163,6 +182,12 @@ Hiding a column never renumbers anything: `Cell`, `CellByName`, `AddRow` and
 every event argument keep speaking in column indices, so a hidden id column is
 read exactly as if it were on screen. `VisibleColumns()` reports what is
 actually drawn, in order.
+
+For a local grid, `AddRows(rows...)` copies all supplied rows. Pair `BeginUpdate`
+and `EndUpdate` to combine appends and edits. The outermost `EndUpdate`
+flushes pending work and coalesces `RowsChanged`. Fixed dimensions or
+`SizeFill` avoid remeasuring every value. Right-clicking the grid opens its
+assigned menu for the current selection. An active text editor uses its own menu.
 
 ### Data binding
 
@@ -197,7 +222,11 @@ Selecting a row or an item moves the position, and moving it - `MoveNext`,
 field back into the record, converted to its type; a cell whose text does not
 convert is put back. Fields are reached by name, so only exported ones can be
 shown. A change made to the slice in code shows after `ResetBindings()` (or
-`SetDataSource` with the new slice), as in WinForms.
+`SetDataSource` with the new slice), as in WinForms. After filtering or
+sorting, find the previous record by its stable key and call
+`source.ResetBindingsAt(index)` to reload and select in one pass. Out-of-range
+indices are clamped, and an empty source has position -1. See the
+[filter example](../example_filter_test.go).
 
 A grid can also let the user add and delete records:
 
@@ -214,9 +243,30 @@ source given its slice by value cannot grow, so a grid bound to one shows no row
 for new records; an unbound grid adds and deletes plain rows.
 
 `Bind` takes `Text` (TextBox, MaskedTextBox, RichTextBox, Label, LinkLabel),
-`Checked` (CheckBox, RadioButton) and `Value` (NumericUpDown, TrackBar). A grid
-with no `DataPropertyName` on any column shows the field with each column's
+`Checked` (CheckBox, RadioButton), `Value` (NumericUpDown, TrackBar, ScrollBar,
+ProgressBar, DateTimePicker, MonthCalendar) and `SelectionStart`
+(MonthCalendar). Label, LinkLabel, RichTextBox and ProgressBar display the
+model in one direction. Calendar changes made by the user update the source.
+The date picker's `SetValue` also fires `ValueChanged`. A grid with no `DataPropertyName` on any column shows the field with each column's
 title.
+
+Floating-point fields accept a dot or comma and reject non-finite numbers.
+For a `time.Time` field enter YYYY-MM-DD, DD.MM.YYYY or an RFC 3339 timestamp.
+An empty value clears the date. Date-only input keeps the location of the
+existing value. For a working form see [the date example](../example_binding_test.go).
+
+Pass a pointer for an editable single record. `SetCell` writes through to
+a bound model, and `TrySetCell` returns conversion errors. `ItemChanged`
+reports successful changes. `DataError` reports conversions that failed.
+A malformed field in a simple text binding can remain visible as a draft.
+Check `source.EndEdit()` before saving. Valid changes take effect immediately,
+so use a copy when the whole form needs Cancel semantics.
+
+`ResetCurrentItem()` refreshes one current record after a change made outside
+the binding. `ResetBindings()` reloads the list. `source.SetDataSource(nil)`
+clears the data. `grid.SetDataSource(nil)` detaches the grid and retains its
+rows. Use `source.Unbind(field, "Text")` to remove a simple binding.
+See [runnable binding examples](../example_data_test.go).
 
 ## Components without a visual presence
 
@@ -283,7 +333,7 @@ dlg.Show(mf.Form, func(path string, ok bool) {
 })
 ```
 
-`NewSaveFileDialog` (with `WriteAll`), `NewFolderBrowserDialog` and
+`NewSaveFileDialog` (with `WriteAll` or `WriteAllAsync`), `NewFolderBrowserDialog` and
 `NewColorDialog` follow the same shape.
 
 Every dialog is parented to the form you pass, so it appears over the right

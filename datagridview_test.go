@@ -234,7 +234,7 @@ func TestEditingWritesBackAndFiresCellValueChanged(t *testing.T) {
 	g.BeginEdit(0, 0)
 	cell := newGridCell()
 	g.updateCell(tableCell(0, 0), cell)
-	if cell.entry.Hidden {
+	if cell.entry == nil || cell.entry.Hidden {
 		t.Fatal("the cell being edited should show its Entry")
 	}
 	cell.entry.SetText("new")
@@ -250,7 +250,7 @@ func TestEditingWritesBackAndFiresCellValueChanged(t *testing.T) {
 	g.BeginEdit(0, 1)
 	roCell := newGridCell()
 	g.updateCell(tableCell(0, 1), roCell)
-	if !roCell.entry.Hidden {
+	if roCell.entry != nil && !roCell.entry.Hidden {
 		t.Fatal("a read-only column must not enter edit mode")
 	}
 }

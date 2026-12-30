@@ -1,7 +1,11 @@
 package goforms
 
 import (
+	"errors"
+	"slices"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -20,15 +24,19 @@ import (
 //	L  a required letter
 //	?  an optional letter
 //	A  a required letter or digit
-//	#  a digit, space or sign
+//	a  an optional letter or digit
+//	&  a required printable character
+//	C  an optional printable character
+//	#  an optional digit, space or sign
 //
 // Anything else in the mask is a literal the user cannot overwrite. Unlike
 // WinForms this validates rather than auto-inserting literals as you type,
 // because Fyne's Entry gives no hook to rewrite the caret mid-edit.
 type MaskedTextBox struct {
 	ControlBase
-	w    *widget.Entry
-	mask string
+	w         *widget.Entry
+	mask      string
+	completed bool
 
 	// TextChanged mirrors MaskedTextBox.TextChanged.
 	TextChanged Event[EventArgs]
@@ -40,26 +48,20 @@ type MaskedTextBox struct {
 // NewMaskedTextBox mirrors `new MaskedTextBox { Mask = mask }`.
 func NewMaskedTextBox(mask string) *MaskedTextBox {
 	m := &MaskedTextBox{mask: mask}
-	w := widget.NewEntry()
+	w := &widget.Entry{Wrapping: fyne.TextWrap(fyne.TextTruncateClip)}
 	w.Validator = func(s string) error {
 		if s == "" || matchesMask(s, m.mask) {
 			return nil
 		}
-		return textError("does not match " + m.mask)
+		return errors.New("does not match " + m.mask)
 	}
-	// completed is latched so MaskCompleted fires on the transition into a
-	// fully satisfied mask, not on every keystroke afterwards.
-	completed := false
 	w.OnChanged = func(string) {
 		m.TextChanged.Fire(m.self(), EventArgs{})
-		done := m.IsMaskCompleted()
-		if done && !completed {
-			m.MaskCompleted.Fire(m.self(), EventArgs{})
-		}
-		completed = done
+		m.updateCompletion()
 	}
 	m.w = w
-	m.initBase(w, 160, 30)
+	m.completed = m.IsMaskCompleted()
+	m.initInteractive(w, 160, 30)
 	return m
 }
 
@@ -70,6 +72,7 @@ func (m *MaskedTextBox) Mask() string { return m.mask }
 func (m *MaskedTextBox) SetMask(mask string) {
 	m.mask = mask
 	m.w.Validate()
+	m.updateCompletion()
 }
 
 func (m *MaskedTextBox) Text() string { return m.w.Text }
@@ -82,41 +85,68 @@ func (m *MaskedTextBox) SetPlaceholder(s string) { m.w.SetPlaceHolder(s) }
 // IsMaskCompleted mirrors MaskedTextBox.MaskCompleted: every required
 // position is filled.
 func (m *MaskedTextBox) IsMaskCompleted() bool {
-	return len(m.w.Text) == len(m.mask) && matchesMask(m.w.Text, m.mask)
+	_, complete := maskState(m.w.Text, m.mask)
+	return complete
 }
 
-// matchesMask reports whether s is a valid prefix of mask. A partial entry
-// is accepted so the user can type; IsMaskCompleted is what tells you the
-// whole mask is satisfied.
-func matchesMask(s, mask string) bool {
+// Update the flag before notifying listeners. A handler can itself update
+// the mask or the text without firing completion for the same transition.
+func (m *MaskedTextBox) updateCompletion() {
+	was := m.completed
+	m.completed = m.IsMaskCompleted()
+	if m.completed && !was {
+		m.MaskCompleted.Fire(m.self(), EventArgs{})
+	}
+}
+
+func matchesMask(text, mask string) bool {
+	valid, _ := maskState(text, mask)
+	return valid
+}
+
+// Compare characters, not byte offsets. A space skips an optional position
+// in the middle; optional positions at the end can be omitted entirely.
+func maskState(text, mask string) (valid, complete bool) {
 	if mask == "" {
-		return true
+		return true, true
 	}
-	if len(s) > len(mask) {
-		return false
-	}
-	for i, r := range s {
-		if !maskAccepts(rune(mask[i]), r) {
-			return false
+	for _, spec := range mask {
+		if text == "" {
+			switch spec {
+			case '9', '?', 'a', '#', 'C':
+				continue
+			default:
+				return true, false
+			}
 		}
+		r, n := utf8.DecodeRuneInString(text)
+		if !maskAccepts(spec, r) {
+			return false, false
+		}
+		text = text[n:]
 	}
-	return true
+	return text == "", text == ""
 }
 
-func maskAccepts(m, r rune) bool {
-	isDigit := r >= '0' && r <= '9'
-	isLetter := (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z')
-	switch m {
-	case '0', '9':
-		return isDigit
-	case 'L', '?':
-		return isLetter
-	case 'A':
-		return isDigit || isLetter
+func maskAccepts(spec, r rune) bool {
+	digit := r >= '0' && r <= '9'
+	switch spec {
+	case '0':
+		return digit
+	case '9':
+		return digit || r == ' '
+	case 'L':
+		return unicode.IsLetter(r)
+	case '?':
+		return r == ' ' || unicode.IsLetter(r)
+	case 'A', 'a':
+		return digit || unicode.IsLetter(r) || (spec == 'a' && r == ' ')
+	case '&', 'C':
+		return unicode.IsPrint(r)
 	case '#':
-		return isDigit || r == ' ' || r == '+' || r == '-'
+		return digit || r == ' ' || r == '+' || r == '-'
 	default:
-		return r == m // a literal in the mask
+		return r == spec
 	}
 }
 
@@ -189,7 +219,7 @@ type CheckedListBox struct {
 // NewCheckedListBox mirrors `new CheckedListBox { Items = { ... } }`.
 func NewCheckedListBox(items ...string) *CheckedListBox {
 	c := &CheckedListBox{}
-	g := widget.NewCheckGroup(items, func([]string) {
+	g := widget.NewCheckGroup(slices.Clone(items), func([]string) {
 		c.ItemCheck.Fire(c.self(), EventArgs{})
 	})
 	scroll := container.NewScroll(g)
@@ -197,24 +227,28 @@ func NewCheckedListBox(items ...string) *CheckedListBox {
 	c.group = g
 	c.scroll = scroll
 	c.initBaseComposite(scroll, 180, 140)
+	c.ownWidgets(g)
 	return c
 }
 
 // Items mirrors CheckedListBox.Items.
-func (c *CheckedListBox) Items() []string { return c.group.Options }
+func (c *CheckedListBox) Items() []string { return slices.Clone(c.group.Options) }
 
 // SetItems replaces the items and clears the checked state.
 func (c *CheckedListBox) SetItems(items []string) {
-	c.group.Options = items
+	c.group.Options = slices.Clone(items)
 	c.group.Selected = nil
 	c.group.Refresh()
 }
 
 // CheckedItems mirrors CheckedListBox.CheckedItems.
-func (c *CheckedListBox) CheckedItems() []string { return c.group.Selected }
+func (c *CheckedListBox) CheckedItems() []string { return slices.Clone(c.group.Selected) }
 
 // SetChecked ticks or unticks one item by value.
 func (c *CheckedListBox) SetChecked(item string, checked bool) {
+	if !slices.Contains(c.group.Options, item) || c.IsChecked(item) == checked {
+		return
+	}
 	sel := make([]string, 0, len(c.group.Selected)+1)
 	for _, s := range c.group.Selected {
 		if s != item {
@@ -224,8 +258,7 @@ func (c *CheckedListBox) SetChecked(item string, checked bool) {
 	if checked {
 		sel = append(sel, item)
 	}
-	c.group.Selected = sel
-	c.group.Refresh()
+	c.group.SetSelected(sel)
 }
 
 // IsChecked reports whether an item is ticked.
@@ -263,13 +296,16 @@ func NewMonthCalendar(shown time.Time) *MonthCalendar {
 	// that was replaced. See SetValue.
 	m.holder = container.NewStack(m.newGrid(shown))
 	w, h := m.fitted(260, 240)
-	m.initBaseComposite(m.holder, w, h)
+	m.initGuarded(m.holder, nil, w, h)
 	return m
 }
 
 // newGrid builds a calendar for one month, wired to report picks.
 func (m *MonthCalendar) newGrid(shown time.Time) *widget.Calendar {
 	cal := widget.NewCalendar(shown, func(t time.Time) {
+		if !m.acceptsInput() {
+			return
+		}
 		m.selected = t
 		m.DateChanged.Fire(m.self(), EventArgs{})
 	})
@@ -354,7 +390,7 @@ type DomainUpDown struct {
 
 // NewDomainUpDown mirrors `new DomainUpDown { Items = { ... } }`.
 func NewDomainUpDown(items ...string) *DomainUpDown {
-	d := &DomainUpDown{items: items, index: -1}
+	d := &DomainUpDown{items: slices.Clone(items), index: -1}
 	if len(items) > 0 {
 		d.index = 0
 	}
@@ -367,6 +403,7 @@ func NewDomainUpDown(items ...string) *DomainUpDown {
 	row := container.NewBorder(nil, nil, nil, spin, d.label)
 
 	d.initBaseComposite(row, 160, 48)
+	d.ownWidgets(up, down)
 	return d
 }
 
@@ -376,22 +413,24 @@ func (d *DomainUpDown) step(by int) {
 	}
 	// WinForms wraps at both ends when Wrap is on; wrapping unconditionally
 	// keeps a small spinner usable without another flag to discover.
-	d.index = (d.index + by + len(d.items)) % len(d.items)
-	d.label.SetText(d.SelectedItem())
-	d.SelectedItemChanged.Fire(d.self(), EventArgs{})
+	d.SetSelectedIndex((d.index + by + len(d.items)) % len(d.items))
 }
 
 // Items mirrors DomainUpDown.Items.
-func (d *DomainUpDown) Items() []string { return d.items }
+func (d *DomainUpDown) Items() []string { return slices.Clone(d.items) }
 
 // SetItems replaces the list and selects its first entry.
 func (d *DomainUpDown) SetItems(items []string) {
-	d.items = items
+	previous, value := d.index, d.SelectedItem()
+	d.items = slices.Clone(items)
 	d.index = -1
 	if len(items) > 0 {
 		d.index = 0
 	}
 	d.label.SetText(d.SelectedItem())
+	if previous != d.index || value != d.SelectedItem() {
+		d.SelectedItemChanged.Fire(d.self(), EventArgs{})
+	}
 }
 
 // SelectedIndex mirrors DomainUpDown.SelectedIndex (-1 when empty).
@@ -399,7 +438,7 @@ func (d *DomainUpDown) SelectedIndex() int { return d.index }
 
 // SetSelectedIndex mirrors DomainUpDown.SelectedIndex = value.
 func (d *DomainUpDown) SetSelectedIndex(i int) {
-	if i < 0 || i >= len(d.items) {
+	if i == d.index || i < 0 || i >= len(d.items) {
 		return
 	}
 	d.index = i
@@ -439,16 +478,15 @@ func NewVScrollBar(min, max float64) *ScrollBar { return newScrollBar(min, max, 
 
 func newScrollBar(min, max float64, orient widget.Orientation) *ScrollBar {
 	s := &ScrollBar{}
-	w := widget.NewSlider(min, max)
-	w.Orientation = orient
+	w := rangeSlider(min, max, orient)
 	w.OnChanged = func(float64) {
 		s.ValueChanged.Fire(s.self(), EventArgs{})
 	}
 	s.w = w
 	if orient == widget.Vertical {
-		s.initBase(w, 20, 150)
+		s.initInteractive(w, 20, 150)
 	} else {
-		s.initBase(w, 150, 20)
+		s.initInteractive(w, 150, 20)
 	}
 	return s
 }
@@ -457,16 +495,22 @@ func newScrollBar(min, max float64, orient widget.Orientation) *ScrollBar {
 func (s *ScrollBar) Value() float64 { return s.w.Value }
 
 // SetValue mirrors ScrollBar.Value = v.
-func (s *ScrollBar) SetValue(v float64) { s.w.SetValue(v) }
+func (s *ScrollBar) SetValue(v float64) {
+	if finite(v) {
+		s.w.SetValue(v)
+	}
+}
 
 // SetRange mirrors setting Minimum and Maximum together.
 func (s *ScrollBar) SetRange(min, max float64) {
-	s.w.Min, s.w.Max = min, max
-	s.w.Refresh()
+	setSliderRange(s.w, min, max)
 }
 
 // SetSmallChange mirrors ScrollBar.SmallChange: the step per arrow/keypress.
 func (s *ScrollBar) SetSmallChange(step float64) {
+	if !finite(step) || step < 0 {
+		return
+	}
 	s.w.Step = step
 	s.w.Refresh()
 }
@@ -476,55 +520,73 @@ func (s *ScrollBar) SetSmallChange(step float64) {
 // ToolTip mirrors System.Windows.Forms.ToolTip: hover text attached to
 // controls.
 //
-// Fyne has no tooltip of its own, so this is built from the interaction
-// events every control already raises - MouseEnter shows a popup near the
-// pointer, MouseLeave hides it. That means it works on any control, with no
-// per-widget support needed.
+// It uses MouseEnter and MouseLeave, so a composite that handles input
+// entirely in its children may not receive hover events.
 type ToolTip struct {
-	texts map[Control]string
-	// wired records the controls whose hover events are already hooked up.
-	// Without it, calling SetToolTip twice on the same control - to change
-	// the text, which is the obvious thing to do - left both sets of handlers
-	// registered, so every hover afterwards showed and hid the popup twice,
-	// and a third call three times.
-	wired map[Control]bool
-	popup *widget.PopUp
+	texts   map[Control]string
+	links   map[Control]subscriptions
+	current Control
+	popup   *widget.PopUp
 }
 
 // NewToolTip mirrors `new ToolTip()`.
 func NewToolTip() *ToolTip {
-	return &ToolTip{texts: map[Control]string{}, wired: map[Control]bool{}}
+	return &ToolTip{texts: map[Control]string{}, links: map[Control]subscriptions{}}
 }
 
-// SetToolTip mirrors toolTip.SetToolTip(control, text). Passing an empty
-// string removes the tip.
+// GetToolTip returns the assigned text or an empty string.
+func (t *ToolTip) GetToolTip(c Control) string { return t.texts[c] }
+
+// RemoveAll clears the hints and detaches all event handlers.
+func (t *ToolTip) RemoveAll() {
+	for c := range t.links {
+		t.SetToolTip(c, "")
+	}
+}
+
+// SetToolTip changes a hint in place. Empty text hides the hint and
+// releases both the stored control and its event subscriptions.
 func (t *ToolTip) SetToolTip(c Control, text string) {
+	if c == nil {
+		return
+	}
 	if text == "" {
+		if t.current == c {
+			t.hide()
+		}
+		links := t.links[c]
+		links.disconnect()
+		delete(t.links, c)
 		delete(t.texts, c)
 		return
 	}
-	t.texts[c] = text
-	// The handlers read the text out of t.texts when they run, so re-setting
-	// a tip only has to update the map - the wiring is already in place.
-	if t.wired[c] {
-		return
-	}
-
-	base, ok := c.(interface {
-		hoverEvents() (*Event[EventArgs], *Event[EventArgs])
-	})
+	base, ok := c.(baseProvider)
 	if !ok {
 		return
 	}
-	t.wired[c] = true
-	enter, leave := base.hoverEvents()
-	enter.Handle(func(sender any, _ EventArgs) { t.show(c) })
-	leave.Handle(func(any, EventArgs) { t.hide() })
+	t.texts[c] = text
+	if _, wired := t.links[c]; wired {
+		if t.current == c {
+			t.show(c)
+		}
+		return
+	}
+	b := base.controlBase()
+	hide := func(any, EventArgs) {
+		if t.current == c {
+			t.hide()
+		}
+	}
+	t.links[c] = subscriptions{
+		b.MouseEnter.Subscribe(func(any, EventArgs) { t.show(c) }),
+		b.MouseLeave.Subscribe(hide),
+		b.onInputReset(func() { hide(c, EventArgs{}) }),
+	}
 }
 
 func (t *ToolTip) show(c Control) {
 	text, ok := t.texts[c]
-	if !ok {
+	if !ok || !c.(baseProvider).controlBase().acceptsInput() {
 		return
 	}
 	canvas := fyne.CurrentApp().Driver().CanvasForObject(c.Object())
@@ -535,22 +597,16 @@ func (t *ToolTip) show(c Control) {
 
 	label := widget.NewLabel(text)
 	t.popup = widget.NewPopUp(label, canvas)
-	b := c.Bounds()
-	// Just below the control, the way a WinForms tooltip sits.
-	t.popup.ShowAtPosition(fyne.NewPos(b.X, b.Y+b.Height+4))
+	t.current = c
+	t.popup.ShowAtRelativePosition(fyne.NewPos(0, c.Bounds().Height+4), c.Object())
 }
 
 func (t *ToolTip) hide() {
 	if t.popup != nil {
 		t.popup.Hide()
 		t.popup = nil
+		t.current = nil
 	}
-}
-
-// hoverEvents exposes the two events ToolTip needs without making the whole
-// ControlEvents struct part of an exported interface.
-func (c *ControlBase) hoverEvents() (*Event[EventArgs], *Event[EventArgs]) {
-	return &c.MouseEnter, &c.MouseLeave
 }
 
 // --- ImageList ----------------------------------------------------------

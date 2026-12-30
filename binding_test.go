@@ -1,6 +1,9 @@
 package goforms
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -26,6 +29,7 @@ func bindCustomers() []bindCustomer {
 func TestBindingSourceReadsAndWritesFields(t *testing.T) {
 	b := NewBindingSource()
 	list := bindCustomers()
+	list[0].secret = "private"
 	b.SetDataSource(list)
 	if b.Count() != 2 || b.Position() != 0 {
 		t.Fatalf("count %d position %d", b.Count(), b.Position())
@@ -39,7 +43,7 @@ func TestBindingSourceReadsAndWritesFields(t *testing.T) {
 	if err := b.SetField(0, "ID", "x"); err == nil {
 		t.Error("an int field took a word")
 	}
-	if err := b.SetField(0, "secret", "x"); err == nil {
+	if err := b.SetField(0, "secret", "x"); err == nil || list[0].secret != "private" || b.Field(0, "secret") != "" {
 		t.Error("an unexported field was written")
 	}
 	if err := b.SetField(0, "Missing", "x"); err == nil {
@@ -212,7 +216,11 @@ func TestMenuItemsChain(t *testing.T) {
 func TestPictureBoxLoadsBytes(t *testing.T) {
 	test.NewApp()
 	p := NewPictureBox(10, 10)
-	p.LoadBytes("dot.png", []byte{0x89, 'P', 'N', 'G'})
+	var data bytes.Buffer
+	if err := png.Encode(&data, image.NewRGBA(image.Rect(0, 0, 1, 1))); err != nil {
+		t.Fatal(err)
+	}
+	p.LoadBytes("dot.png", data.Bytes())
 	if p.img.Resource == nil || p.img.Resource.Name() != "dot.png" {
 		t.Errorf("resource %v", p.img.Resource)
 	}

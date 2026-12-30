@@ -12,16 +12,12 @@ type TrackBar struct {
 // NewTrackBar mirrors `new TrackBar { Minimum = min, Maximum = max }`.
 func NewTrackBar(min, max float64) *TrackBar {
 	t := &TrackBar{}
-	w := widget.NewSlider(min, max)
+	w := rangeSlider(min, max, widget.Horizontal)
 	w.OnChanged = func(float64) {
 		t.ValueChanged.Fire(t, EventArgs{})
 	}
-	w.OnChangeEnded = func(float64) {
-		t.ValueChanged.Fire(t, EventArgs{})
-	}
 	t.w = w
-	size := w.MinSize()
-	t.initBase(w, size.Width, size.Height)
+	t.initInteractive(w, 0, 0)
 	return t
 }
 
@@ -29,7 +25,11 @@ func NewTrackBar(min, max float64) *TrackBar {
 func (t *TrackBar) Value() float64 { return t.w.Value }
 
 // SetValue mirrors TrackBar.Value's setter.
-func (t *TrackBar) SetValue(value float64) { t.w.SetValue(value) }
+func (t *TrackBar) SetValue(value float64) {
+	if finite(value) {
+		t.w.SetValue(value)
+	}
+}
 
 // Min mirrors TrackBar.Minimum.
 func (t *TrackBar) Min() float64 { return t.w.Min }
@@ -39,9 +39,7 @@ func (t *TrackBar) Max() float64 { return t.w.Max }
 
 // SetRange mirrors setting TrackBar.Minimum and TrackBar.Maximum together.
 func (t *TrackBar) SetRange(min, max float64) {
-	t.w.Min = min
-	t.w.Max = max
-	t.w.Refresh()
+	setSliderRange(t.w, min, max)
 }
 
 // SetOrientation mirrors TrackBar.Orientation, toggling between a horizontal
@@ -53,4 +51,22 @@ func (t *TrackBar) SetOrientation(vertical bool) {
 		t.w.Orientation = widget.Horizontal
 	}
 	t.w.Refresh()
+}
+
+// Keep the initial value and subsequent range changes consistent, even
+// when zero is outside the chosen interval.
+func rangeSlider(lo, hi float64, orientation widget.Orientation) *widget.Slider {
+	lo, hi = numberRange(lo, hi)
+	return &widget.Slider{Min: lo, Max: hi, Value: clamp(0, lo, hi), Step: 1, Orientation: orientation}
+}
+
+func setSliderRange(s *widget.Slider, lo, hi float64) {
+	lo, hi = numberRange(lo, hi)
+	s.Min, s.Max = lo, hi
+	next := clamp(s.Value, lo, hi)
+	if next != s.Value {
+		s.SetValue(next)
+	} else {
+		s.Refresh()
+	}
 }

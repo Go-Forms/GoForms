@@ -16,12 +16,9 @@ type Button struct {
 // NewButton mirrors `new Button { Text = text }`.
 func NewButton(text string) *Button {
 	b := &Button{}
-	// OnTapped stays empty: the overlay raises Click and then forwards the
-	// tap here for the pressed-state animation.
-	w := widget.NewButton(text, func() {})
-	b.w = w
-	size := w.MinSize()
-	b.initBase(w, size.Width, size.Height)
+	b.w = &widget.Button{Text: text}
+	b.initInteractive(b.w, 0, 0)
+	b.overlay.activate = b.PerformClick
 	return b
 }
 
@@ -32,6 +29,9 @@ func (b *Button) SetText(text string) { b.w.SetText(text) }
 // had clicked, without needing a real UI event. The coordinates report the
 // button's centre, since there was no actual pointer position.
 func (b *Button) PerformClick() {
+	if !b.acceptsInput() {
+		return
+	}
 	bounds := b.Bounds()
 	b.Click.Fire(b.self(), MouseEventArgs{
 		X:      bounds.Width / 2,

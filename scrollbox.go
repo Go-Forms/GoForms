@@ -29,14 +29,10 @@ type ScrollBox struct {
 // Size(viewportW, viewportH) }`. The content area starts equal to the
 // viewport; call SetContentSize to make it larger so the box scrolls.
 func NewScrollBox(viewportW, viewportH float32) *ScrollBox {
-	// bg's MinSize is pinned to the content size so Fyne's scroll renderer
-	// (which resizes Content to Max(Content.MinSize(), viewportSize) on every
-	// viewport resize) never shrinks the content area back down to the
-	// viewport - without this, a plain NewWithoutLayout container reports a
-	// ~1x1 MinSize and every resize would collapse the scrollable area.
+	// The content's layout supplies its minimum size to Fyne's scroll
+	// renderer. The background simply follows the actual content area.
 	bg := canvas.NewRectangle(color.Transparent)
 	bg.Resize(fyne.NewSize(viewportW, viewportH))
-	bg.SetMinSize(fyne.NewSize(viewportW, viewportH))
 
 	inner := container.NewWithoutLayout(bg)
 	inner.Resize(fyne.NewSize(viewportW, viewportH))
@@ -45,20 +41,28 @@ func NewScrollBox(viewportW, viewportH float32) *ScrollBox {
 	scroll.Resize(fyne.NewSize(viewportW, viewportH))
 
 	s := &ScrollBox{scroll: scroll, bg: bg, contentW: viewportW, contentH: viewportH}
-	s.initContainer(scroll, inner, viewportW, viewportH)
+	s.initBaseInContainer(scroll, inner, viewportW, viewportH)
+	s.initChildren(s, inner, func(size fyne.Size) {
+		s.noteExternalLayout()
+		s.bg.Resize(size)
+		s.overlay.Resize(size)
+	})
 	s.initStyleTarget(s)
 	return s
+}
+
+// Fyne sizes a scrolling container to the larger of its viewport and
+// Content.MinSize(). A child rectangle's minimum is ignored by hostLayout.
+func (s *ScrollBox) hostMinSize() fyne.Size {
+	return fyne.NewSize(s.contentW, s.contentH)
 }
 
 // SetContentSize resizes the scrollable content area, mirroring the effect
 // of WinForms AutoScrollMinSize: once content is larger than the viewport,
 // scrollbars appear automatically.
 func (s *ScrollBox) SetContentSize(w, h float32) {
-	s.contentW, s.contentH = w, h
-	size := fyne.NewSize(w, h)
-	s.bg.SetMinSize(size)
-	s.bg.Resize(size)
-	s.inner.Resize(size)
+	s.contentW, s.contentH = max(0, w), max(0, h)
+	s.inner.Resize(s.hostMinSize().Max(s.scroll.Size()))
 	s.scroll.Refresh()
 }
 
@@ -88,6 +92,7 @@ func (s *ScrollBox) ScrollToBottom() { s.scroll.ScrollToBottom() }
 func (s *ScrollBox) SetBounds(x, y, w, h float32) {
 	s.ControlBase.SetBounds(x, y, w, h)
 	s.scroll.Refresh()
+	s.overlay.Resize(s.inner.Size())
 }
 
 func (s *ScrollBox) SetSize(w, h float32) {

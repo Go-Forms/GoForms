@@ -44,10 +44,18 @@ func NewTabControl(w, h float32) *TabControl {
 	tabs := container.NewAppTabs()
 
 	tc := &TabControl{w: tabs}
+	tabs.OnUnselected = func(item *container.TabItem) {
+		for _, page := range tc.pages {
+			if page.tabItem == item {
+				page.resetSubtree()
+				break
+			}
+		}
+	}
 	tabs.OnSelected = func(*container.TabItem) {
 		tc.SelectedIndexChanged.Fire(tc, EventArgs{})
 	}
-	tc.initBaseComposite(tabs, w, h)
+	tc.initGuarded(tabs, nil, w, h)
 	return tc
 }
 
@@ -63,6 +71,7 @@ func (tc *TabControl) AddTab(title string) *TabPage {
 	page.initContainer(inner, inner, b.Width, b.Height)
 	page.tabItem = container.NewTabItem(title, inner)
 
+	tc.ownPart(page, func() bool { return tc.SelectedTab() == page })
 	tc.pages = append(tc.pages, page)
 	tc.w.Append(page.tabItem)
 	return page

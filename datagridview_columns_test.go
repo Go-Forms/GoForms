@@ -8,6 +8,13 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
+// Standalone cells used by tests have the same faces as a rendered cell.
+func newGridCell() *gridCell {
+	c := newGridTemplate(30)
+	c.initFaces()
+	return c
+}
+
 // grid builds a three-column grid with two rows, the shape most of these
 // tests want.
 func grid(t *testing.T) *DataGridView {
@@ -163,7 +170,7 @@ func TestButtonColumnIsNeverEditable(t *testing.T) {
 	g.BeginEdit(0, 2)
 	cell := newGridCell()
 	g.updateCell(widget.TableCellID{Row: 0, Col: 2}, cell)
-	if !cell.entry.Hidden {
+	if cell.entry != nil && !cell.entry.Hidden {
 		t.Error("BeginEdit opened an editor on a button cell")
 	}
 }
@@ -231,7 +238,7 @@ func TestCellRecyclingShowsOneFaceAtATime(t *testing.T) {
 	if cell.button.OnTapped != nil {
 		t.Error("the recycled cell kept the previous cell's button handler")
 	}
-	if got := cell.label.Text; got != "Ada" {
+	if got := cell.label.AccessibilityLabel(); got != "Ada" {
 		t.Errorf("recycled label shows %q, want %q", got, "Ada")
 	}
 }
@@ -239,8 +246,27 @@ func TestCellRecyclingShowsOneFaceAtATime(t *testing.T) {
 // Every face has to be reachable through the real widget tree, or the cell
 // renders blank however correct the logic is.
 func TestGridCellFacesAreInTheTree(t *testing.T) {
-	test.NewApp()
+	g := grid(t)
 	c := newGridCell()
+	g.updateCell(tableCell(0, 1), c)
+	if c.entry != nil || c.button != nil || c.check != nil {
+		t.Fatal("a text cell allocated an unused editor, button or checkbox")
+	}
+	g.BeginEdit(0, 1)
+	g.updateCell(tableCell(0, 1), c)
+	g.EndEdit()
+	g.SetColumnKind(2, GridColumnButton)
+	g.updateCell(tableCell(0, 2), c)
+	g.SetColumnKind(0, GridColumnCheckBox)
+	g.updateCell(tableCell(0, 0), c)
+	g.updateCell(tableCell(0, 1), c)
+	if len(c.stack.Objects) != 4 {
+		t.Fatalf("want exactly one widget per face, got %d", len(c.stack.Objects))
+	}
+	if c.entry == nil || c.button == nil || c.check == nil ||
+		c.entry.OnChanged != nil || c.button.OnTapped != nil || c.check.OnChanged != nil {
+		t.Fatal("recycled cell lost a face or kept a stale handler")
+	}
 	found := map[fyne.CanvasObject]bool{}
 	for _, o := range c.stack.Objects {
 		found[o] = true

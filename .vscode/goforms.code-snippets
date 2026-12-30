@@ -1,0 +1,284 @@
+{
+  "GoForms · Создать программу с формой": {
+    "scope": "go",
+    "prefix": "gfform",
+    "body": [
+      "package main",
+      "",
+      "import goforms \"github.com/Go-Forms/GoForms\"",
+      "",
+      "func main() {",
+      "\tgoforms.NewApplication(\"${1:org.example.task}\")",
+      "\t${2:form} := goforms.NewForm(\"${3:Задание}\", ${4:800}, ${5:500})",
+      "\t$0",
+      "\tgoforms.Run($2)",
+      "}"
+    ],
+    "description": "Создать программу с формой"
+  },
+  "GoForms · Разместить кнопку с обработчиком": {
+    "scope": "go",
+    "prefix": "gfbutton",
+    "body": [
+      "${1:button} := goforms.NewButton(\"${2:Сохранить}\")",
+      "$1.SetBounds(${3:16}, ${4:68}, ${5:160}, ${6:36})",
+      "$1.Click.Handle(func(sender any, e goforms.MouseEventArgs) {",
+      "\t$0",
+      "})",
+      "${7:form}.AddControl($1)"
+    ],
+    "description": "Разместить кнопку с обработчиком"
+  },
+  "GoForms · Разместить поле ввода": {
+    "scope": "go",
+    "prefix": "gftext",
+    "body": [
+      "${1:text} := goforms.NewTextBox()",
+      "$1.SetBounds(${2:16}, ${3:16}, ${4:280}, ${5:36})",
+      "$1.SetPlaceholder(\"${6:Введите имя}\")",
+      "${7:form}.AddControl($1)",
+      "$0"
+    ],
+    "description": "Разместить поле ввода"
+  },
+  "GoForms · Разместить подпись": {
+    "scope": "go",
+    "prefix": "gflabel",
+    "body": [
+      "${1:label} := goforms.NewLabel(\"${2:Результат}\")",
+      "$1.SetBounds(${3:16}, ${4:116}, ${5:300}, ${6:32})",
+      "${7:form}.AddControl($1)",
+      "$0"
+    ],
+    "description": "Разместить подпись"
+  },
+  "GoForms · Разместить выпадающий список": {
+    "scope": "go",
+    "prefix": "gfcombo",
+    "body": [
+      "${1:combo} := goforms.NewComboBox(\"${2:Все}\", \"${3:Активные}\")",
+      "$1.SetBounds(${4:16}, ${5:16}, ${6:220}, ${7:36})",
+      "$1.SetSelectedIndex(0)",
+      "$1.SelectedIndexChanged.Handle(func(sender any, e goforms.EventArgs) {",
+      "\t$0",
+      "})",
+      "${8:form}.AddControl($1)"
+    ],
+    "description": "Разместить выпадающий список"
+  },
+  "GoForms · Добавить панель с докингом": {
+    "scope": "go",
+    "prefix": "gfpanel",
+    "body": [
+      "${1:panel} := goforms.NewPanel(${2:800}, ${3:56})",
+      "$1.SetDock(goforms.${4:DockTop})",
+      "$1.SetPadding(goforms.NewPadding(${5:8}))",
+      "${6:form}.AddControl($1)",
+      "$0"
+    ],
+    "description": "Добавить панель с докингом"
+  },
+  "GoForms · Обновить расположение одним пакетом": {
+    "scope": "go",
+    "prefix": "gflayout",
+    "body": [
+      "func() {",
+      "\t${1:form}.SuspendLayout()",
+      "\tdefer $1.ResumeLayout()",
+      "\t$0",
+      "}()"
+    ],
+    "description": "Обновить расположение одним пакетом"
+  },
+  "GoForms · Разместить таблицу с тремя столбцами": {
+    "scope": "go",
+    "prefix": "gfgrid",
+    "body": [
+      "${1:grid} := goforms.NewDataGridView(\"${2:ID}\", \"${3:Name}\", \"${4:Score}\")",
+      "$1.SetDock(goforms.DockFill)",
+      "$1.SetRowHeight(42)",
+      "$1.SetAutoSizeColumnsMode(goforms.SizeFill)",
+      "${5:form}.AddControl($1)",
+      "$0"
+    ],
+    "description": "Разместить таблицу с тремя столбцами"
+  },
+  "GoForms · Заменить строки таблицы без привязки": {
+    "scope": "go",
+    "prefix": "gfrows",
+    "body": [
+      "func() {",
+      "\t${1:grid}.BeginUpdate()",
+      "\tdefer $1.EndUpdate()",
+      "\t$1.Clear()",
+      "\t$1.AddRows(${2:rows}...)",
+      "}()",
+      "$0"
+    ],
+    "description": "Заменить строки таблицы без привязки"
+  },
+  "GoForms · Привязать таблицу к срезу структур": {
+    "scope": "go",
+    "prefix": "gfbind",
+    "body": [
+      "${1:source} := goforms.NewBindingSource()",
+      "$1.SetDataSource(&${2:records})",
+      "${3:grid}.SetDataSource($1)",
+      "$0"
+    ],
+    "description": "Привязать таблицу к срезу структур"
+  },
+  "GoForms · Получить выбранную строку таблицы": {
+    "scope": "go",
+    "prefix": "gfselect",
+    "body": [
+      "${1:grid}.SelectionChanged.Handle(func(sender any, e goforms.GridCellEventArgs) {",
+      "\tif e.Row < 0 || e.Row >= $1.RowCount() {",
+      "\t\treturn",
+      "\t}",
+      "\t$0",
+      "})"
+    ],
+    "description": "Получить выбранную строку таблицы"
+  },
+  "GoForms · Обработать Click": {
+    "scope": "go",
+    "prefix": "gfclick",
+    "body": [
+      "${1:button}.Click.Handle(func(sender any, e goforms.MouseEventArgs) {",
+      "\t$0",
+      "})"
+    ],
+    "description": "Обработать Click"
+  },
+  "GoForms · Создать метод формы для Click": {
+    "scope": "go",
+    "prefix": "gfhandler",
+    "body": [
+      "func (${1:mf} *${2:MainForm}) ${3:btnSave}_Click(sender any, e goforms.MouseEventArgs) {",
+      "\t$0",
+      "}"
+    ],
+    "description": "Создать метод формы для Click"
+  },
+  "GoForms · Обработать TextChanged": {
+    "scope": "go",
+    "prefix": "gfchange",
+    "body": [
+      "${1:text}.TextChanged.Handle(func(sender any, e goforms.EventArgs) {",
+      "\t$0",
+      "})"
+    ],
+    "description": "Обработать TextChanged"
+  },
+  "GoForms · Обработать клавишу на форме": {
+    "scope": "go",
+    "prefix": "gfkey",
+    "body": [
+      "${1:form}.SetKeyPreview(true)",
+      "$1.PreviewKeyDown.Handle(func(sender any, e *goforms.KeyEventArgs) {",
+      "\tif e.KeyCode == \"${2:F2}\" {",
+      "\t\te.Handled = true",
+      "\t\t$0",
+      "\t}",
+      "})"
+    ],
+    "description": "Обработать клавишу на форме"
+  },
+  "GoForms · Запросить подтверждение": {
+    "scope": "go",
+    "prefix": "gfconfirm",
+    "body": [
+      "goforms.ShowMessageBox(${1:form}, \"${2:Удалить запись?}\", \"${3:Подтверждение}\",",
+      "\tgoforms.MessageBoxYesNo, goforms.MessageBoxQuestion, func(result goforms.DialogResult) {",
+      "\t\tif result == goforms.DialogYes {",
+      "\t\t\t$0",
+      "\t\t}",
+      "\t})"
+    ],
+    "description": "Запросить подтверждение"
+  },
+  "GoForms · Запросить одну строку": {
+    "scope": "go",
+    "prefix": "gfinput",
+    "body": [
+      "goforms.ShowInputBox(${1:form}, \"${2:Участник}\", \"${3:Имя}\", func(value string, ok bool) {",
+      "\tif ok {",
+      "\t\t$0",
+      "\t}",
+      "})"
+    ],
+    "description": "Запросить одну строку"
+  },
+  "GoForms · Выбрать файл и прочитать его в фоне": {
+    "scope": "go",
+    "prefix": "gfopen",
+    "body": [
+      "${1:openFile} := goforms.NewOpenFileDialog()",
+      "$1.Show(${2:form}, func(path string, ok bool) {",
+      "\tif !ok {",
+      "\t\treturn",
+      "\t}",
+      "\tgo func() {",
+      "\t\tdata, err := $1.ReadAll()",
+      "\t\t$2.BeginInvoke(func() {",
+      "\t\t\tif err != nil {",
+      "\t\t\t\tgoforms.ShowMessageBox($2, err.Error(), \"Ошибка чтения\", goforms.MessageBoxOK, goforms.MessageBoxError, nil)",
+      "\t\t\t\treturn",
+      "\t\t\t}",
+      "\t\t\t${3:text}.SetText(string(data))",
+      "\t\t\t$0",
+      "\t\t})",
+      "\t}()",
+      "})"
+    ],
+    "description": "Выбрать файл и прочитать его в фоне"
+  },
+  "GoForms · Сохранить содержимое текстового поля": {
+    "scope": "go",
+    "prefix": "gfsave",
+    "body": [
+      "${1:saveFile} := goforms.NewSaveFileDialog()",
+      "$1.DefaultFileName = \"${2:result.txt}\"",
+      "$1.Show(${3:form}, func(path string, ok bool) {",
+      "\tif !ok {",
+      "\t\treturn",
+      "\t}",
+      "\t$1.WriteAllAsync([]byte(${4:text}.Text()), func(err error) {",
+      "\t\tif err != nil {",
+      "\t\t\tgoforms.ShowMessageBox($3, err.Error(), \"Ошибка записи\", goforms.MessageBoxOK, goforms.MessageBoxError, nil)",
+      "\t\t\treturn",
+      "\t\t}",
+      "\t\t$0",
+      "\t})",
+      "})"
+    ],
+    "description": "Сохранить содержимое текстового поля"
+  },
+  "GoForms · Запустить таймер до закрытия формы": {
+    "scope": "go",
+    "prefix": "gftimer",
+    "body": [
+      "${1:timer} := goforms.NewTimer(${2:1000})",
+      "$1.Tick.Handle(func(sender any, e goforms.EventArgs) {",
+      "\t$0",
+      "})",
+      "${3:form}.Closed.Handle(func(any, goforms.EventArgs) { $1.Stop() })",
+      "$1.Start()"
+    ],
+    "description": "Запустить таймер до закрытия формы"
+  },
+  "GoForms · Вернуть результат в поток интерфейса": {
+    "scope": "go",
+    "prefix": "gfasync",
+    "body": [
+      "go func() {",
+      "\t// Вычисления и работа с файлами",
+      "\t${1:form}.BeginInvoke(func() {",
+      "\t\t$0",
+      "\t})",
+      "}()"
+    ],
+    "description": "Вернуть результат в поток интерфейса"
+  }
+}

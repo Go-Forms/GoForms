@@ -25,6 +25,7 @@
       <a href="guide.html">Guide</a>
       <a href="datagridview.html">DataGridView</a>
       <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Reference</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
     <div class="lang-switch">
@@ -92,15 +93,15 @@
 <section id="install">
 <h2>Installing</h2>
 
-<p>
-  GoForms is a normal Go module. Nothing needs vendoring and nothing needs a
-  <code translate="no">replace</code> directive:
-</p>
-
-<figure class="code">
-  <figcaption translate="no">terminal</figcaption>
-<pre translate="no">go get github.com/Go-Forms/GoForms</pre>
-</figure>
+    <p>For the examples on this page, open the repository root in a terminal. Desktop builds require Go 1.23 or later and the <a href="https://docs.fyne.io/started/quick/">Fyne prerequisites</a>.</p>
+    <figure class="code">
+      <figcaption translate="no">In this checkout</figcaption>
+      <pre translate="no">go run ./cmd/goforms new ./work/task1
+go run ./cmd/goforms form DetailsForm ./work/task1
+go run ./work/task1</pre>
+    </figure>
+    <p>See the <a href="ru/reference.html#start">quick start in Russian</a> or run the editable CSV example with <code translate="no">go run ./examples/participants</code>.</p>
+    <p>To use the published version in your own module, run <code translate="no">go get github.com/Go-Forms/GoForms@latest</code>. This checkout may contain newer features.</p>
 
 <p>
   The module path and the package name differ, which is normal in Go and worth
@@ -327,20 +328,10 @@
 
 <h3>1. Never block inside a handler</h3>
 
-<p>
-  Anything that waits — an HTTP call, a database query, a
-  <code translate="no">time.Sleep</code>, and in particular
-  <code translate="no">ShowDialog()</code> — must run on a goroutine you start
-  yourself.
-</p>
+    <p>Run slow queries and file reads on a worker goroutine. Read control values before starting it. Open a dialog from the handler using <code translate="no">ShowDialogAsync</code>.</p>
 
-<h3>2. Come back through <code translate="no">fyne.Do</code></h3>
-
-<p>
-  Once you are off the UI goroutine you may not touch controls. Hop back with
-  <code translate="no">fyne.Do</code>, which queues a function to run on the UI
-  goroutine.
-</p>
+    <h3>2. Return through <code translate="no">BeginInvoke</code></h3>
+    <p>The form queues a callback on the UI goroutine. Update controls inside it. If the form has already closed, the callback is discarded.</p>
 
 <div class="compare">
   <figure class="code">
@@ -351,7 +342,10 @@
 	<span class="c">// Blocks the goroutine that has to draw the</span>
 	<span class="c">// spinner, so nothing is ever drawn.</span>
 	rows := <span class="f">fetchFromServer</span>()
-	mf.grid.<span class="f">SetRows</span>(rows)
+	mf.grid.<span class="f">BeginUpdate</span>()
+	<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+	mf.grid.<span class="f">Clear</span>()
+	mf.grid.<span class="f">AddRows</span>(rows...)
 }</pre>
   </figure>
 
@@ -365,8 +359,11 @@
 	<span class="k">go func</span>() {
 		rows := <span class="f">fetchFromServer</span>()  <span class="c">// off the UI thread</span>
 
-		<span class="f">fyne.Do</span>(<span class="k">func</span>() {          <span class="c">// back onto it</span>
-			mf.grid.<span class="f">SetRows</span>(rows)
+		mf.<span class="f">BeginInvoke</span>(<span class="k">func</span>() {          <span class="c">// back onto it</span>
+			mf.grid.<span class="f">BeginUpdate</span>()
+			<span class="k">defer</span> mf.grid.<span class="f">EndUpdate</span>()
+			mf.grid.<span class="f">Clear</span>()
+			mf.grid.<span class="f">AddRows</span>(rows...)
 			mf.status.<span class="f">SetText</span>(<span class="s">"Ready"</span>)
 		})
 	}()
@@ -374,12 +371,7 @@
   </figure>
 </div>
 
-<p>
-  <code translate="no">fyne.Do</code> comes from
-  <code translate="no">fyne.io/fyne/v2</code>, so a file that uses it imports
-  Fyne directly. That is the one place GoForms does not hide it, because the
-  thread it queues onto is Fyne's.
-</p>
+    <p>Here <code translate="no">rows</code> is a <code translate="no">[][]string</code>. Pair <code translate="no">BeginUpdate</code> and <code translate="no">EndUpdate</code> to clear and refill the grid in one pass. See the <a href="ru/reference.html#recipe/Form_background">runnable example</a>.</p>
 
 <div class="note warn">
   <span class="note-title">The symptom</span>
@@ -447,21 +439,12 @@
 <section id="modal">
 <h2>Modal forms and results</h2>
 
-<p>
-  <code translate="no">ShowDialog()</code> blocks until the form closes and
-  returns its <code translate="no">DialogResult</code> — the same shape as
-  WinForms. The difference that matters is <em>where</em> you may call it.
-</p>
-
-<div class="note warn">
-  <span class="note-title">Always from a goroutine</span>
-  <p>
-    <code translate="no">ShowDialog()</code> blocks the goroutine it is called
-    on. Called from a click handler, that is the UI goroutine — the one that
-    has to draw the dialog you are waiting for. The application deadlocks
-    against itself, with the dialog never appearing.
-  </p>
-</div>
+    <p>Create the child form in the handler. Call <code translate="no">ShowDialogAsync</code> and pass the function that should receive the result once the dialog closes. Your handler can return immediately.</p>
+    <p>Other open GoForms forms ignore input while the dialog is visible. The title-bar close button returns <code translate="no">DialogCancel</code>. For an independent window call <code translate="no">Show()</code> and handle <code translate="no">Closed</code>.</p>
+    <div class="note warn">
+      <span class="note-title">Keep ShowDialog() out of event handlers</span>
+      <p>The blocking variant waits for the result. Call it only from a worker while the UI loop is running. <a href="ru/reference.html#recipe/Form_dialog">Copy an example with two buttons</a>.</p>
+    </div>
 
 <div class="compare">
   <figure class="code">
@@ -482,14 +465,12 @@
 <pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnAbout_Click</span>(
 	sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>,
 ) {
-	<span class="k">go func</span>() {
-		dlg := <span class="f">aboutform.NewAboutForm</span>()
-		result := dlg.<span class="f">ShowDialog</span>()   <span class="c">// blocks here</span>
-
-		<span class="k">if</span> result == goforms.DialogOK {
-			<span class="f">fyne.Do</span>(<span class="k">func</span>() { mf.<span class="f">applyChanges</span>() })
-		}
-	}()
+    dlg := <span class="f">aboutform.NewAboutForm</span>()
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(result <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> result == goforms.DialogOK {
+            mf.<span class="f">applyChanges</span>()
+        }
+    })
 }</pre>
   </figure>
 </div>
@@ -574,10 +555,7 @@
 <h2>Passing data both ways</h2>
 
 <p>
-  <code translate="no">ShowDialog</code> returns only a
-  <code translate="no">DialogResult</code>. Anything richer travels on the
-  dialog's own struct — which is the same thing C# does with a public property,
-  and is why the constructor and the fields are yours to add.
+      The callback passed to <code translate="no">ShowDialogAsync</code> receives a <code translate="no">DialogResult</code>. Store additional data in an exported field of the dialog.
 </p>
 
 <h4>In: a constructor argument</h4>
@@ -604,9 +582,7 @@
 	*<span class="t">goforms.Form</span>
 	<span class="c">// ... designer fields ...</span>
 
-	<span class="c">// Result is what the caller reads once ShowDialog returns OK. It is</span>
-	<span class="c">// safe to read then, and only then: ShowDialog does not return until</span>
-	<span class="c">// the form has closed, so nothing is still writing to it.</span>
+    <span class="c">// Read Result in the callback when the result is DialogOK.</span>
 	Result <span class="t">Customer</span>
 }
 
@@ -624,27 +600,18 @@
 <pre translate="no"><span class="k">func</span> (mf *<span class="t">MainForm</span>) <span class="f">btnEdit_Click</span>(sender <span class="k">any</span>, e <span class="t">goforms.MouseEventArgs</span>) {
 	selected := mf.<span class="f">selectedCustomer</span>()
 
-	<span class="k">go func</span>() {
-		dlg := <span class="f">NewEditCustomerFormFor</span>(selected)
-
-		<span class="k">if</span> dlg.<span class="f">ShowDialog</span>() == goforms.DialogOK {
-			saved := dlg.Result
-			<span class="f">fyne.Do</span>(<span class="k">func</span>() { mf.<span class="f">applyCustomer</span>(saved) })
-		}
-	}()
+    dlg := <span class="f">NewEditCustomerFormFor</span>(selected)
+    dlg.<span class="f">ShowDialogAsync</span>(<span class="k">func</span>(r <span class="t">goforms.DialogResult</span>) {
+        <span class="k">if</span> r == goforms.DialogOK {
+            mf.<span class="f">applyCustomer</span>(dlg.Result)
+        }
+    })
 }</pre>
 </figure>
 
 <div class="note">
-  <span class="note-title">Read the field before fyne.Do, not inside it</span>
-  <p>
-    <code translate="no">saved := dlg.Result</code> happens on the goroutine
-    that owns <code translate="no">dlg</code>, and the copy is what crosses to
-    the UI goroutine. Reading <code translate="no">dlg.Result</code> from
-    inside the closure would be a second goroutine touching the dialog's
-    memory — harmless in practice here, but exactly the shape
-    <code translate="no">go test -race</code> is built to complain about.
-  </p>
+      <span class="note-title">Update the record only after confirmation</span>
+      <p>Edit a copy inside the dialog. Apply it only on <code translate="no">DialogOK</code>. The callback runs on the UI goroutine. Copy the data before starting a background save.</p>
 </div>
 </section>
 
@@ -727,7 +694,7 @@
   <thead><tr><th>You want</th><th>Use</th></tr></thead>
   <tbody>
     <tr><td>A tool window the user keeps open beside the main one</td><td>A second form, <code translate="no">Show()</code></td></tr>
-    <tr><td>An answer before anything else can happen</td><td>A second form, <code translate="no">ShowDialog()</code> on a goroutine</td></tr>
+            <tr><td>A result from another form</td><td><code translate="no">ShowDialogAsync</code> with a callback</td></tr>
     <tr><td>The same window showing something else</td><td><code translate="no">ViewContainer</code> with <code translate="no">TabsHidden</code></td></tr>
     <tr><td>Pages the user picks between themselves</td><td><code translate="no">TabControl</code>, or <code translate="no">ViewContainer</code> with a visible strip</td></tr>
   </tbody>
@@ -1095,9 +1062,7 @@ f.table.<span class="f">AddControlSpanning</span>(wide, <span class="n">0</span>
 <h3>Events every control has</h3>
 
 <p>
-  On top of its own events, each control inherits the interaction set from
-  <code translate="no">Control</code>. The designer's Events panel draws a
-  divider between the two, so you can see which is which.
+      Concrete controls expose shared events through <code translate="no">ControlBase</code>. A composite can route input to a nested widget. Prefer <code translate="no">SelectedIndexChanged</code> on lists and <code translate="no">CellClick</code> on a grid. See the <a href="ru/reference.html#recipe/Form_keyPreview">key preview example</a>.
 </p>
 
 <div class="table-wrap">
@@ -1194,9 +1159,7 @@ mf.grid.<span class="f">SetContextMenu</span>(menu)</pre>
 </figure>
 
 <p>
-  Right-clicks reach every control, including the ones Fyne would normally
-  swallow them on, because GoForms puts an interaction overlay above the
-  widgets rather than relying on each widget to forward the event.
+      Check <code translate="no">ContextMenuSupported()</code> before relying on a popup. Right-click preserves the selection on the grid, <code translate="no">ListBox</code>, <code translate="no">ListView</code> and node labels in <code translate="no">TreeView</code>. The active cell editor has its own menu. <a href="ru/reference.html#recipe/ContextMenu_lists">List and tree example</a>. <a href="ru/reference.html#recipe/DataGridView_contextMenu">Grid example</a>.
 </p>
 </section>
 
@@ -1273,7 +1236,7 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 
 <p>
   A timer is for periodic UI work. For a long single operation, use a
-  goroutine and <code translate="no">fyne.Do</code>, as in
+  goroutine and <code translate="no">BeginInvoke</code>, as in
   <a href="#ui-thread">The UI-thread rule</a> — a timer that fires while a
   previous tick is still running will queue behind it.
 </p>
@@ -1281,21 +1244,25 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 
 <!-- ================================================================== -->
 <section id="designer-basics">
-<h2>The designer: canvas and selection</h2>
+<h2>The VS Code form designer</h2>
 
-<p>
-  Open any <code translate="no">*-designer.go</code> file and the designer
-  opens instead of the text editor. <strong>GoForms: Open as Text</strong>
-  switches to the source, and the button in the editor's title bar toggles
-  back.
-</p>
+<p>Install <a href="https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer">GoForms Designer</a>.
+Run <strong>GoForms: Quick Start</strong> from the Command Palette, pick a folder and name the project.
+The designer starts in Russian. Click <strong>EN</strong> and choose <strong>Add a text box and a button</strong>
+under the form. Double-click the button and enter <code translate="no">mf.textBox1.SetText("Hello!")</code>
+inside the handler. Save, press <kbd>Shift</kbd>+<kbd>F7</kbd> and click <strong>Run</strong>.</p>
+
+<p>Designer 0.14 puts the toolbox on the left, with properties and the document outline on the right.
+<kbd>Alt</kbd>+<kbd>1</kbd> searches controls, <kbd>Alt</kbd>+<kbd>2</kbd> searches properties and
+<kbd>Alt</kbd>+<kbd>3</kbd> searches events. Hide or restore the panes with <kbd>Alt</kbd>+<kbd>0</kbd>.
+Press <kbd>Alt</kbd>+<kbd>F1</kbd> to open offline help for the selected control.</p>
 
 <div class="table-wrap">
 <table>
   <thead><tr><th>Gesture</th><th>Does</th></tr></thead>
   <tbody>
     <tr><td>Drag a control</td><td>Moves it. Edges snap to siblings' left, right and centre, with a guide line drawn where they line up.</td></tr>
-    <tr><td>Drag the corner handle</td><td>Resizes it. The handle appears on the selected control only.</td></tr>
+    <tr><td>Drag a selection grip</td><td>Resize from any edge or corner. Press Esc to cancel the drag.</td></tr>
     <tr><td>Drag the form's right or bottom edge</td><td>Changes its width or its height. An edge grip moves only its own axis.</td></tr>
     <tr><td>Drag the form's corner</td><td>Changes both at once.</td></tr>
     <tr><td><kbd>Ctrl</kbd> or <kbd>Shift</kbd> click</td><td>Extends the selection. Dragging any member then moves the whole group.</td></tr>
@@ -1350,13 +1317,13 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
   <figcaption>The right-click menu, as Visual Studio's.</figcaption>
 </figure>
 <figure class="shot">
-  <img src="assets/designer-outline.png" alt="The Outline tab: the form as a tree - MainForm, its buttons and label, the grpDetails group box with its children, the grid - and a Components list with menuStrip1, bsCustomers and toolTip1." loading="lazy">
-  <figcaption>The Outline: front-most first, with the components below.</figcaption>
+  <img src="assets/designer-en.jpg" alt="Toolbox, canvas, properties and the selected control in the document outline" loading="lazy">
+      <figcaption>Find controls on the left. Edit properties, wire events and select nested controls on the right.</figcaption>
 </figure>
 </div>
 
 <ul>
-  <li><strong>Outline</strong> - the third tab - shows the form as a tree, with a split container's halves and a tab control's pages. Drag a control onto a container to move it in, or above and below another to change the z-order; right-click a row for the same menu as on the canvas.</li>
+  <li><strong>Document outline</strong> appears below Properties. Drag an item onto a container to move it inside, or between siblings to change z-order. Right-click a row to open the context menu.</li>
   <li><strong>Components</strong> - a Timer, the dialogs, a ToolTip, a ContextMenu, a MenuStrip, a BindingSource - go to the tray under the canvas. Select one there to edit it.</li>
   <li><strong>The form's MenuStrip</strong> is drawn as a menu bar above the canvas. Its items are a tree in the panel: a click handler per item, ⇥ and ⇤ to nest, separators, ✓ to disable one.</li>
   <li><strong>Tables and flows</strong> lay their controls out on the canvas as they will run: a drop into a table goes to the cell under the mouse, and a control in a table has a <em>Cell</em> group; the arrow keys move a control along a flow.</li>
@@ -1468,7 +1435,9 @@ mf.Closed.<span class="f">Handle</span>(<span class="k">func</span>(sender <span
 <table>
   <thead><tr><th>Command</th><th>Does</th></tr></thead>
   <tbody>
-    <tr><td><strong>GoForms: Create New Project…</strong></td><td>Scaffolds an app — <code translate="no">go.mod</code>, <code translate="no">main.go</code>, a <code translate="no">MainForm</code> — from an empty or an example template. Asks whether to use the published module or a local checkout (the published module is the default and needs nothing on disk), and how the project should look: the default, a light or dark scheme, or an empty theme.</td></tr>
+    <tr><td><strong>GoForms: Quick Start</strong></td><td>Create a project with an empty main form.</td></tr>
+    <tr><td><strong>GoForms: Create New Project…</strong></td><td>Choose a project template. Advanced options let you choose a theme or a local framework checkout.</td></tr>
+    <tr><td><strong>GoForms: Open Designer Guide</strong></td><td>Open the bundled manual and keyboard shortcuts.</td></tr>
     <tr><td><strong>GoForms: New Form…</strong></td><td>Adds a <code translate="no">&lt;Name&gt;.go</code> + <code translate="no">&lt;Name&gt;-designer.go</code> pair to any folder: an empty form, a dialog, an About box, a login form or a splash screen. Also on the Explorer's folder right-click menu.</td></tr>
     <tr><td><strong>GoForms: Open Visual Designer</strong></td><td>Opens the designer for the current file.</td></tr>
     <tr><td><strong>GoForms: Open as Text</strong></td><td>The inverse — the plain Go source.</td></tr>
@@ -1760,11 +1729,11 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
     <tr><td><code translate="no">void H(object s, EventArgs e)</code></td><td><code translate="no">func H(sender any, e goforms.EventArgs)</code></td></tr>
     <tr><td><code translate="no">Controls.Add(c)</code></td><td><code translate="no">AddControl(c)</code></td></tr>
     <tr><td><code translate="no">form.Show()</code></td><td><code translate="no">form.Show()</code></td></tr>
-    <tr><td><code translate="no">form.ShowDialog()</code></td><td><code translate="no">form.ShowDialog()</code> — <strong>from a goroutine</strong></td></tr>
+        <tr><td><code translate="no">form.ShowDialog()</code></td><td><code translate="no">form.ShowDialogAsync(done)</code></td></tr>
     <tr><td><code translate="no">DialogResult = OK; Close()</code></td><td><code translate="no">CloseWithResult(goforms.DialogOK)</code></td></tr>
     <tr><td><code translate="no">MessageBox.Show(...)</code> returns</td><td><code translate="no">ShowMessageBox(..., func(r DialogResult))</code> calls back</td></tr>
     <tr><td><code translate="no">e.Cancel = true</code> in <code translate="no">FormClosing</code></td><td>the same, on <code translate="no">*goforms.CancelEventArgs</code></td></tr>
-    <tr><td><code translate="no">Invoke</code> / <code translate="no">BeginInvoke</code></td><td><code translate="no">fyne.Do(func(){ … })</code></td></tr>
+    <tr><td><code translate="no">Invoke</code> / <code translate="no">BeginInvoke</code></td><td><code translate="no">form.BeginInvoke(func(){ … })</code></td></tr>
     <tr><td><code translate="no">Anchor = Top | Right</code></td><td><code translate="no">SetAnchor(goforms.AnchorTop | goforms.AnchorRight)</code></td></tr>
     <tr><td><code translate="no">Dock = DockStyle.Fill</code></td><td><code translate="no">SetDock(goforms.DockFill)</code></td></tr>
     <tr><td><code translate="no">Application.Run(new MainForm())</code></td><td><code translate="no">goforms.Run(NewMainForm().Form)</code></td></tr>
@@ -1835,12 +1804,8 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
   are gone.
 </p>
 
-<h3>Read dialog results before crossing goroutines</h3>
-<p>
-  Copy what you need out of the dialog on the goroutine that owns it, and pass
-  the copy into <code translate="no">fyne.Do</code> — see
-  <a href="#passing-data">Passing data both ways</a>.
-</p>
+    <h3>Copy dialog data before starting a worker</h3>
+    <p>Read the dialog in the <code translate="no">ShowDialogAsync</code> callback. Pass a copy to the worker. See <a href="#passing-data">passing data both ways</a>.</p>
 </section>
 
 <section>
@@ -1863,6 +1828,7 @@ panel.<span class="f">SetBackColor</span>(<span class="f">goforms.RGB</span>(<sp
       <a href="guide.html">Guide</a>
       <a href="datagridview.html">DataGridView</a>
       <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Reference</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
   </div>

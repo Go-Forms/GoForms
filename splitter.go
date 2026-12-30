@@ -13,10 +13,9 @@ import (
 //	splitter.Panel2.AddControl(otherControl)
 type Splitter struct {
 	ControlBase
-	split      *container.Split
-	horizontal bool
-	Panel1     *Panel
-	Panel2     *Panel
+	split  *container.Split
+	Panel1 *Panel
+	Panel2 *Panel
 }
 
 // NewHorizontalSplitter mirrors `new SplitContainer { Orientation =
@@ -31,8 +30,11 @@ func NewHorizontalSplitter(w, h float32) *Splitter {
 	split := container.NewHSplit(p1.Object(), p2.Object())
 	split.Resize(fyne.NewSize(w, h))
 
-	s := &Splitter{split: split, horizontal: true, Panel1: p1, Panel2: p2}
-	s.initBaseComposite(split, w, h)
+	s := &Splitter{split: split, Panel1: p1, Panel2: p2}
+	s.initGuarded(split, nil, w, h)
+	s.ownPart(p1, nil)
+	s.ownPart(p2, nil)
+	syncSplitPanels(p1, p2)
 	return s
 }
 
@@ -45,8 +47,11 @@ func NewVerticalSplitter(w, h float32) *Splitter {
 	split := container.NewVSplit(p1.Object(), p2.Object())
 	split.Resize(fyne.NewSize(w, h))
 
-	s := &Splitter{split: split, horizontal: false, Panel1: p1, Panel2: p2}
-	s.initBaseComposite(split, w, h)
+	s := &Splitter{split: split, Panel1: p1, Panel2: p2}
+	s.initGuarded(split, nil, w, h)
+	s.ownPart(p1, nil)
+	s.ownPart(p2, nil)
+	syncSplitPanels(p1, p2)
 	return s
 }
 
@@ -57,7 +62,8 @@ func NewVerticalSplitter(w, h float32) *Splitter {
 // gives Panel1 a quarter of the space. Convert a pixel distance yourself
 // (offset = pixels / totalSize) if you need WinForms-style pixel semantics.
 func (s *Splitter) SetSplitterDistance(offset float64) {
-	s.split.SetOffset(offset)
+	setSplitOffset(s.split, offset)
+	syncSplitPanels(s.Panel1, s.Panel2)
 }
 
 // SplitterDistance returns the current 0.0-1.0 split offset (see
@@ -69,24 +75,7 @@ func (s *Splitter) SplitterDistance() float64 { return s.split.Offset }
 // own chrome must override this - see Panel.SetBounds for the same pattern).
 func (s *Splitter) SetBounds(x, y, w, h float32) {
 	s.ControlBase.SetBounds(x, y, w, h)
-
-	// Fyne's Split renderer lays out Leading/Trailing itself once the split
-	// widget is resized, but the panes' own bookkeeping (bounds, background
-	// rectangle, inner content container) only tracks Panel.SetBounds calls,
-	// so nudge each pane's logical size to a reasonable estimate here too.
-	if s.horizontal {
-		barW := float32(8)
-		leading := (w - barW) * float32(s.split.Offset)
-		trailing := w - barW - leading
-		s.Panel1.SetSize(leading, h)
-		s.Panel2.SetSize(trailing, h)
-	} else {
-		barH := float32(8)
-		leading := (h - barH) * float32(s.split.Offset)
-		trailing := h - barH - leading
-		s.Panel1.SetSize(w, leading)
-		s.Panel2.SetSize(w, trailing)
-	}
+	syncSplitPanels(s.Panel1, s.Panel2)
 }
 
 func (s *Splitter) SetSize(w, h float32) {
@@ -95,4 +84,21 @@ func (s *Splitter) SetSize(w, h float32) {
 
 func (s *Splitter) SetLocation(x, y float32) {
 	s.SetBounds(x, y, s.Bounds().Width, s.Bounds().Height)
+}
+
+// The driver chooses the divider thickness and may constrain the two
+// halves. Read both position and size so resizing cannot move Panel2 over
+// Panel1 or give a narrow pane a negative width.
+func syncSplitPanels(first, second *Panel) {
+	for _, p := range []*Panel{first, second} {
+		obj := p.Object()
+		pos, size := obj.Position(), obj.Size()
+		p.SetBounds(pos.X, pos.Y, size.Width, size.Height)
+	}
+}
+
+func setSplitOffset(split *container.Split, ratio float64) {
+	if finite(ratio) {
+		split.SetOffset(clamp(ratio, 0, 1))
+	}
 }

@@ -8,6 +8,7 @@ import (
 	"syscall/js"
 
 	"fyne.io/fyne/v2"
+	"github.com/Go-Forms/GoForms/internal/browserfile"
 )
 
 // The browser half of OpenFileDialog and SaveFileDialog.
@@ -85,23 +86,18 @@ func browserOpenFile(filter FileDialogFilter, onResult func(name string, data []
 
 		// file.arrayBuffer() is a promise; the bytes are copied out of it
 		// when it settles.
-		then := js.FuncOf(func(_ js.Value, args []js.Value) any {
-			if len(args) == 0 {
-				done(name, nil, false)
-				return nil
+		promise := file.Call("arrayBuffer")
+		go func() {
+			result, err := browserfile.Await(promise)
+			if err != nil || !result.Truthy() {
+				done("", nil, false)
+				return
 			}
-			buf := js.Global().Get("Uint8Array").New(args[0])
+			buf := js.Global().Get("Uint8Array").New(result)
 			data := make([]byte, buf.Get("length").Int())
 			js.CopyBytesToGo(data, buf)
 			done(name, data, true)
-			return nil
-		})
-		catch := js.FuncOf(func(js.Value, []js.Value) any {
-			done(name, nil, false)
-			return nil
-		})
-		promise := file.Call("arrayBuffer")
-		promise.Call("then", then).Call("catch", catch)
+		}()
 		return nil
 	})
 	// "cancel" is how a browser reports the picker being dismissed; without
@@ -124,13 +120,8 @@ func browserSavePicker() bool {
 	return js.Global().Get("showSaveFilePicker").Type() == js.TypeFunction
 }
 
-// saveHandle is the file the user chose in the native save dialog, kept on
-// the JS side because a FileSystemFileHandle cannot cross into Go.
-const saveHandleKey = "__goformsSaveHandle"
-
-// browserAskSaveTarget opens the browser's own save dialog and reports the
-// name that came back. The handle behind it is remembered for browserWriteSaved.
-func browserAskSaveTarget(suggested string, filter FileDialogFilter, onResult func(name string, ok bool)) {
+// Each successful pick creates a writer for that particular file handle.
+func browserAskSaveTarget(suggested string, filter FileDialogFilter, onResult func(string, browserFileWriter)) {
 	options := map[string]any{"suggestedName": suggested}
 	if len(filter.Extensions) > 0 {
 		description := filter.Description
@@ -149,69 +140,30 @@ func browserAskSaveTarget(suggested string, filter FileDialogFilter, onResult fu
 		}}
 	}
 
-	var then, catch js.Func
-	release := func() {
-		then.Release()
-		catch.Release()
-	}
-	then = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		defer release()
-		if len(args) == 0 || !args[0].Truthy() {
-			fyne.Do(func() { onResult("", false) })
-			return nil
+	// The picker itself must be called inside a user gesture.
+	picker := js.Global().Call("showSaveFilePicker", options)
+	go func() {
+		handle, err := browserfile.Await(picker)
+		if err != nil || !handle.Truthy() {
+			fyne.Do(func() { onResult("", nil) })
+			return
 		}
-		handle := args[0]
-		js.Global().Set(saveHandleKey, handle)
 		name := handle.Get("name").String()
-		fyne.Do(func() { onResult(name, true) })
-		return nil
-	})
-	// Dismissing the dialog rejects the promise; so does a browser that
-	// refuses the call, and either way there is nothing to save to.
-	catch = js.FuncOf(func(js.Value, []js.Value) any {
-		defer release()
-		fyne.Do(func() { onResult("", false) })
-		return nil
-	})
-
-	js.Global().Call("showSaveFilePicker", options).Call("then", then).Call("catch", catch)
-}
-
-// browserWriteSaved writes to the file the save dialog handed over.
-func browserWriteSaved(data []byte) error {
-	handle := js.Global().Get(saveHandleKey)
-	if !handle.Truthy() {
-		return errors.New("no file was chosen to save to")
-	}
-
-	buf := js.Global().Get("Uint8Array").New(len(data))
-	js.CopyBytesToJS(buf, data)
-
-	// createWritable/write/close are promises; they are chained here and the
-	// result is not waited for, because a WinForms WriteAll returns nothing
-	// to wait with. A failure surfaces in the console rather than silently.
-	var stage js.Func
-	stage = js.FuncOf(func(_ js.Value, args []js.Value) any {
-		defer stage.Release()
-		if len(args) == 0 || !args[0].Truthy() {
-			return nil
+		write := func(data []byte, done func(error)) {
+			buf := js.Global().Get("Uint8Array").New(len(data))
+			js.CopyBytesToJS(buf, data)
+			writable := handle.Call("createWritable")
+			go func() {
+				err := browserfile.Write(writable, buf)
+				if done != nil {
+					done(err)
+				}
+			}()
 		}
-		writable := args[0]
-		var written js.Func
-		written = js.FuncOf(func(js.Value, []js.Value) any {
-			defer written.Release()
-			writable.Call("close")
-			return nil
-		})
-		writable.Call("write", buf).Call("then", written)
-		return nil
-	})
-	handle.Call("createWritable").Call("then", stage)
-	return nil
+		fyne.Do(func() { onResult(name, write) })
+	}()
 }
 
-// browserSaveFile hands the bytes over as a download, which is the only save
-// a browser without the File System Access API will perform.
 func browserSaveFile(name string, data []byte) error {
 	doc := js.Global().Get("document")
 	if !doc.Truthy() {

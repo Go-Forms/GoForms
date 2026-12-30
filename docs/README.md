@@ -1,6 +1,14 @@
 # GoForms
 
-A Windows Forms-style UI library for Go, plus a visual designer for VS Code.
+A Windows Forms-style UI library for Go, with a separate visual designer for VS Code.
+
+**[Начать на русском](ru/README.md)** · **[Пример с таблицей и CSV](../examples/participants/README.md)**
+
+Open `site/ru/reference.html` from the local checkout for offline API search,
+WinForms equivalents, handlers and runnable examples. Use `Ctrl+K` or `/` to search.
+Try `go run ./examples/hello` and `go run ./examples/participants` from the
+repository root. To work in a new directory within the same module, run
+`go run ./cmd/goforms new ./work/task1`, then `go run ./work/task1`.
 
 If you know WinForms, you already know this: you create a form, drop controls
 on it, position them with `SetBounds`, wire events with `+=` (here, `.Handle`),
@@ -26,6 +34,8 @@ The documents below are the per-topic reference.
 | [layout.md](layout.md) | Docking, anchoring, containers - and the resizing traps |
 | [events.md](events.md) | The event model, handler signatures, the partial-class split |
 | [designer.md](designer.md) | The VS Code visual designer |
+| [architecture.md](architecture.md) | Package boundaries, migration, tests and extensions |
+| [performance.md](performance.md) | Замеры, выбор режимов и воспроизведение |
 
 ## A form from scratch
 
@@ -139,16 +149,23 @@ func (mf *MainForm) btnSettings_Click(sender any, e goforms.MouseEventArgs) {
 }
 ```
 
-Modal, blocking until the window closes and reporting what the user chose:
+From an event handler, create the dialog and register a completion callback.
 
 ```go
 about := aboutform.NewAboutForm()
-if about.ShowDialog() == goforms.DialogOK {
-	// ...
-}
+about.ShowDialogAsync(func(result goforms.DialogResult) {
+    if result == goforms.DialogOK {
+        // Read the result and update the parent here.
+    }
+})
 ```
 
-![A modal About form](images/form-about.png)
+The callback runs on the UI goroutine. Use `CloseWithResult(goforms.DialogOK)`
+in the child. Open GoForms forms ignore input while a modal dialog
+is visible. Use `Show` and a `Closed` handler for modeless windows.
+The blocking `ShowDialog` is for a worker goroutine only.
+
+![An About form](images/form-about.png)
 
 Keep a reference if you want at most one instance, and clear it on `Closed` -
 [the showcase's MainForm](https://github.com/Go-Forms/GoFormsShowcase/blob/main/Forms/MainForm/MainForm.go)

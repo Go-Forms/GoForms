@@ -1,9 +1,6 @@
 package goforms
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -16,7 +13,7 @@ import (
 // edge, full height. The designer showed one thing and the app did another.
 //
 // media/dockLayout.js is the port of arrangeControls' docking half. This
-// writes the fixture that proves the two agree, the same arrangement
+// checks the fixture that proves the two agree, the same arrangement
 // TestGoldenGridWidths uses for the DataGridView sizing port.
 
 type goldenDockChild struct {
@@ -131,16 +128,5 @@ func TestGoldenDockLayout(t *testing.T) {
 		}
 	}
 
-	data, err := json.MarshalIndent(cases, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join("..", "GoFormsDesigner", "test", "dock-golden.json")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-		t.Fatalf("write %s: %v", path, err)
-	}
-	t.Logf("wrote %d dock layout cases to %s", len(cases), path)
+	checkGolden(t, "dock", cases)
 }

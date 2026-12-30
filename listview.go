@@ -1,6 +1,8 @@
 package goforms
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -24,7 +26,8 @@ type ListView struct {
 
 	// explicitWidth records the columns the developer sized by hand, so
 	// autoFitColumns leaves those alone.
-	explicitWidth map[int]bool
+	explicitWidth map[int]float32
+	sharedWidth   float32
 
 	// SelectedIndexChanged mirrors ListView.SelectedIndexChanged.
 	SelectedIndexChanged Event[EventArgs]
@@ -32,20 +35,21 @@ type ListView struct {
 
 // NewListView mirrors `new ListView { View = View.Details, Columns = { ... } }`.
 func NewListView(columns []string) *ListView {
-	lv := &ListView{Columns: columns, selected: -1}
+	lv := &ListView{Columns: slices.Clone(columns), selected: -1}
 
-	w := widget.NewTable(
-		func() (int, int) { return len(lv.Rows), len(lv.Columns) },
-		func() fyne.CanvasObject { return widget.NewLabel("") },
-		func(id widget.TableCellID, obj fyne.CanvasObject) {
-			lbl := obj.(*widget.Label)
-			if id.Row >= 0 && id.Row < len(lv.Rows) && id.Col >= 0 && id.Col < len(lv.Rows[id.Row]) {
-				lbl.SetText(lv.Rows[id.Row][id.Col])
-			} else {
-				lbl.SetText("")
-			}
-		},
-	)
+	surface := &listViewWidget{}
+	w := &surface.Table
+	w.ExtendBaseWidget(surface)
+	w.Length = func() (int, int) { return len(lv.Rows), len(lv.Columns) }
+	w.CreateCell = func() fyne.CanvasObject { return widget.NewLabel("") }
+	w.UpdateCell = func(id widget.TableCellID, obj fyne.CanvasObject) {
+		lbl := obj.(*widget.Label)
+		if id.Row >= 0 && id.Row < len(lv.Rows) && id.Col >= 0 && id.Col < len(lv.Rows[id.Row]) {
+			setGridLabel(lbl, lv.Rows[id.Row][id.Col], fyne.TextAlignLeading)
+		} else {
+			setGridLabel(lbl, "", fyne.TextAlignLeading)
+		}
+	}
 	w.ShowHeaderRow = true
 	// Without these overrides, Table auto-generates A/B/C-style header
 	// text; wire the real column titles in instead.
@@ -53,22 +57,21 @@ func NewListView(columns []string) *ListView {
 	w.UpdateHeader = func(id widget.TableCellID, obj fyne.CanvasObject) {
 		lbl := obj.(*widget.Label)
 		if id.Col >= 0 && id.Col < len(lv.Columns) {
-			lbl.SetText(lv.Columns[id.Col])
+			setGridLabel(lbl, lv.Columns[id.Col], fyne.TextAlignLeading)
 		} else {
-			lbl.SetText("")
+			setGridLabel(lbl, "", fyne.TextAlignLeading)
 		}
 	}
 	w.OnSelected = func(id widget.TableCellID) {
+		if lv.selected == id.Row {
+			return
+		}
 		lv.selected = id.Row
-		lv.SelectedIndexChanged.Fire(lv, EventArgs{})
-	}
-	w.OnUnselected = func(widget.TableCellID) {
-		lv.selected = -1
 		lv.SelectedIndexChanged.Fire(lv, EventArgs{})
 	}
 
 	lv.w = w
-	lv.initBaseComposite(w, 300, 150)
+	lv.initGuarded(surface, &surface.inputGuard, 300, 150)
 	lv.autoFitColumns(300)
 	return lv
 }
@@ -85,11 +88,12 @@ func (lv *ListView) autoFitColumns(width float32) {
 	if len(lv.Columns) == 0 {
 		return
 	}
-	avail := width - theme.ScrollBarSize()
+	avail := width - theme.ScrollBarSize() - float32(len(lv.Columns)-1)*theme.Padding()
 	auto := 0
 	used := float32(0)
 	for i := range lv.Columns {
-		if lv.explicitWidth[i] {
+		if w := lv.explicitWidth[i]; w > 0 {
+			used += w
 			continue
 		}
 		auto++
@@ -101,8 +105,9 @@ func (lv *ListView) autoFitColumns(width float32) {
 	if each < 40 {
 		each = 40
 	}
+	lv.sharedWidth = each
 	for i := range lv.Columns {
-		if !lv.explicitWidth[i] {
+		if lv.explicitWidth[i] <= 0 {
 			lv.w.SetColumnWidth(i, each)
 		}
 	}
@@ -126,14 +131,24 @@ func (lv *ListView) SetLocation(x, y float32) {
 // AddRow mirrors `listView.Items.Add(new ListViewItem(cells))`; cells beyond
 // the declared column count are kept but simply won't be shown.
 func (lv *ListView) AddRow(cells ...string) {
-	lv.Rows = append(lv.Rows, cells)
+	lv.Rows = append(lv.Rows, slices.Clone(cells))
+	lv.w.Refresh()
+}
+
+// AddRows copies several rows and refreshes the report once.
+func (lv *ListView) AddRows(rows ...[]string) {
+	if len(rows) == 0 {
+		return
+	}
+	lv.Rows = appendRowCopies(lv.Rows, rows)
 	lv.w.Refresh()
 }
 
 // Clear mirrors ListView.Items.Clear().
 func (lv *ListView) Clear() {
+	lv.w.ScrollToTop()
 	lv.Rows = nil
-	lv.selected = -1
+	lv.SetSelectedIndex(-1)
 	lv.w.Refresh()
 }
 
@@ -141,12 +156,49 @@ func (lv *ListView) Clear() {
 // selection (-1 when nothing is selected).
 func (lv *ListView) SelectedRow() int { return lv.selected }
 
-// SetColumnWidth mirrors ColumnHeader.Width. A column sized this way is
-// pinned: autoFitColumns will not reclaim it when the control resizes.
-func (lv *ListView) SetColumnWidth(col int, width float32) {
-	if lv.explicitWidth == nil {
-		lv.explicitWidth = map[int]bool{}
+// SelectedIndex returns the current row or -1, matching ListBox.
+func (lv *ListView) SelectedIndex() int { return lv.selected }
+
+// SetSelectedIndex selects a row or, for a negative index, clears selection.
+func (lv *ListView) SetSelectedIndex(index int) {
+	if index < 0 {
+		if lv.selected >= 0 {
+			lv.w.UnselectAll()
+			lv.selected = -1
+			lv.SelectedIndexChanged.Fire(lv, EventArgs{})
+		}
+		return
 	}
-	lv.explicitWidth[col] = true
-	lv.w.SetColumnWidth(col, width)
+	if index < len(lv.Rows) && len(lv.Columns) > 0 && index != lv.selected {
+		lv.w.Select(widget.TableCellID{Row: index, Col: 0})
+	}
+}
+
+// ColumnWidth returns the current width or zero for an unknown column.
+func (lv *ListView) ColumnWidth(col int) float32 {
+	if col < 0 || col >= len(lv.Columns) {
+		return 0
+	}
+	if width := lv.explicitWidth[col]; width > 0 {
+		return width
+	}
+	return lv.sharedWidth
+}
+
+// SetColumnWidth mirrors ColumnHeader.Width. A column sized this way is
+// pinned across resizes. A non-positive width restores automatic sizing.
+func (lv *ListView) SetColumnWidth(col int, width float32) {
+	if col < 0 || col >= len(lv.Columns) || !finite(float64(width)) {
+		return
+	}
+	if width <= 0 {
+		delete(lv.explicitWidth, col)
+	} else {
+		if lv.explicitWidth == nil {
+			lv.explicitWidth = map[int]float32{}
+		}
+		lv.explicitWidth[col] = width
+		lv.w.SetColumnWidth(col, width)
+	}
+	lv.autoFitColumns(lv.Bounds().Width)
 }

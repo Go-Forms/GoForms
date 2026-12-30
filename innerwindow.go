@@ -1,6 +1,8 @@
 package goforms
 
 import (
+	"slices"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
@@ -44,14 +46,15 @@ type canvasHost struct {
 	// A canvas has one SetOnTypedKey. Each hosted form registers its own
 	// handler here and the host forwards to whichever is on top, so a
 	// dialog's KeyDown is not the root form's and does not replace it.
-	rootTypedKey func(*fyne.KeyEvent)
-	installed    bool
+	rootTypedKey  func(*fyne.KeyEvent)
+	rootTypedRune func(rune)
+	installed     bool
 }
 
 func newCanvasHost(root fyne.Window) *canvasHost {
 	h := &canvasHost{root: root, shade: newModalShade()}
 	h.shade.Hide()
-	h.layer = container.New(&frameLayerLayout{host: h}, h.shade)
+	h.layer = container.New(&frameLayerLayout{host: h})
 	h.layer.Hide()
 	return h
 }
@@ -60,14 +63,15 @@ func newCanvasHost(root fyne.Window) *canvasHost {
 // shade, so the layer can be resized with the page without disturbing
 // windows the user has arranged.
 type frameLayerLayout struct {
-	host *canvasHost
+	host  *canvasHost
+	frame *innerWindow
 }
 
 func (l *frameLayerLayout) MinSize([]fyne.CanvasObject) fyne.Size { return fyne.Size{} }
 
 func (l *frameLayerLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	for _, o := range objs {
-		if o == l.host.shade {
+		if _, ok := o.(*modalShade); ok {
 			o.Resize(size)
 			o.Move(fyne.Position{})
 		}
@@ -75,6 +79,9 @@ func (l *frameLayerLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
 	// A frame that was centered stays centered when the page changes
 	// size; the others are only pulled back in if the edge moved past them.
 	for _, w := range l.host.open {
+		if (l.frame != nil && w != l.frame) || (l.frame == nil && w.modal) {
+			continue
+		}
 		if w.centered && !w.userSized {
 			w.applySize()
 			w.center()
@@ -93,6 +100,7 @@ func (h *canvasHost) content(body fyne.CanvasObject) fyne.CanvasObject {
 func (h *canvasHost) newWindow(title string) *innerWindow {
 	w := &innerWindow{host: h, title: title}
 	w.inner = container.NewInnerWindow(title, canvas.NewRectangle(nil))
+	w.inner.Alignment = widget.ButtonAlignTrailing
 	// Fyne only consults CloseIntercept for the title-bar button; our own
 	// Close goes straight to the form's close path.
 	w.inner.CloseIntercept = func() {
@@ -104,17 +112,29 @@ func (h *canvasHost) newWindow(title string) *innerWindow {
 	}
 	w.inner.OnTappedBar = func() { w.raise() }
 	w.inner.OnDragged = func(ev *fyne.DragEvent) {
+		w.centered = false
 		pos := w.inner.Position().Add(ev.Dragged)
 		w.inner.Move(w.clampToLayer(pos, w.inner.Size()))
 	}
 	w.inner.OnResized = func(ev *fyne.DragEvent) {
-		size := w.inner.Size().Add(ev.Dragged)
-		w.inner.Resize(size.Max(w.inner.MinSize()))
+		if w.fixed {
+			return
+		}
 		w.userSized = true
+		size := w.inner.Size().Add(ev.Dragged)
+		if avail := w.availableSize(); avail.Width > 0 && avail.Height > 0 {
+			size = size.Min(avail)
+		}
+		w.inner.Resize(size.Max(w.inner.MinSize()))
+		w.inner.Move(w.clampToLayer(w.inner.Position(), w.inner.Size()))
 	}
 	w.inner.OnMaximized = func() {
+		if w.fixed {
+			return
+		}
+		w.userSized = true
 		w.inner.Move(fyne.Position{})
-		w.inner.Resize(h.layer.Size())
+		w.inner.Resize(w.availableSize())
 	}
 	return w
 }
@@ -126,6 +146,15 @@ func (h *canvasHost) installKeyRouting() {
 		return
 	}
 	h.installed = true
+	h.root.Canvas().SetOnTypedRune(func(r rune) {
+		if top := h.top(); top != nil && top.onTypedRune != nil {
+			top.onTypedRune(r)
+			return
+		}
+		if h.rootTypedRune != nil {
+			h.rootTypedRune(r)
+		}
+	})
 	h.root.Canvas().SetOnTypedKey(func(e *fyne.KeyEvent) {
 		if top := h.top(); top != nil && top.onTypedKey != nil {
 			top.onTypedKey(e)
@@ -144,65 +173,88 @@ func (h *canvasHost) top() *innerWindow {
 	return h.open[len(h.open)-1]
 }
 
-func (h *canvasHost) attach(w *innerWindow) {
-	for _, o := range h.open {
-		if o == w {
-			h.raise(w)
+// Fyne includes title-bar buttons in the focus order on the web. After
+// a native Tab step, keep walking in the same direction until focus is
+// back in the client area. Never redirect focus in another popup.
+func (h *canvasHost) skipTitleButtons(reverse bool) {
+	top := h.top()
+	c := h.root.Canvas()
+	if top == nil || !top.modal || top.dialogLayer == nil || c.Overlays().Top() != top.dialogLayer {
+		return
+	}
+	first := c.Focused()
+	driver := fyne.CurrentApp().Driver()
+	for {
+		button, ok := c.Focused().(*widget.Button)
+		if !ok || driver.AbsolutePositionForObject(button).Y >= driver.AbsolutePositionForObject(top.content).Y {
+			return
+		}
+		if reverse {
+			c.FocusPrevious()
+		} else {
+			c.FocusNext()
+		}
+		if c.Focused() == first {
+			c.Unfocus()
 			return
 		}
 	}
-	h.open = append(h.open, w)
-	h.layer.Add(w.inner)
+}
+
+func (h *canvasHost) attach(w *innerWindow) {
+	if slices.Contains(h.open, w) {
+		h.raise(w)
+		return
+	}
+	// Modeless frames cannot appear above a modal frame, even when opened
+	// programmatically from a timer.
+	pos := len(h.open)
+	if !w.modal {
+		for pos > 0 && h.open[pos-1].modal {
+			pos--
+		}
+	}
+	h.open = slices.Insert(h.open, pos, w)
 	h.refresh()
 }
 
 func (h *canvasHost) detach(w *innerWindow) {
-	for i, o := range h.open {
-		if o == w {
-			h.open = append(h.open[:i], h.open[i+1:]...)
-			break
-		}
+	if i := slices.Index(h.open, w); i >= 0 {
+		h.open = slices.Delete(h.open, i, i+1)
 	}
-	h.layer.Remove(w.inner)
+	if w.dialogLayer != nil {
+		c := h.root.Canvas()
+		if c.Overlays().Top() == w.dialogLayer && c.Focused() != nil {
+			c.Unfocus()
+		}
+		c.Overlays().Remove(w.dialogLayer)
+		w.dialogLayer = nil
+		w.shade.Hide()
+	}
 	h.refresh()
 }
 
 func (h *canvasHost) raise(w *innerWindow) {
-	for i, o := range h.open {
-		if o == w {
-			h.open = append(h.open[:i], h.open[i+1:]...)
-			h.open = append(h.open, w)
-			break
-		}
+	if top := h.top(); top != nil && top.modal && top != w && (!w.modal || w.dialogLayer != nil) {
+		return
 	}
-	h.refresh()
+	if i := slices.Index(h.open, w); i >= 0 {
+		copy(h.open[i:], h.open[i+1:])
+		h.open[len(h.open)-1] = w
+		h.refresh()
+	}
 }
 
-// refresh rebuilds the layer to match the z-order: the shade sits directly
-// under the topmost modal frame, so anything below it - the root form and
-// modeless frames opened earlier - is blocked, and anything above stays
-// live.
+// A modal frame needs a focus manager of its own. A transparent widget
+// alone catches only the mouse, leaving Tab and typed text free to pass
+// into an editor behind the dialog.
 func (h *canvasHost) refresh() {
-	objs := make([]fyne.CanvasObject, 0, len(h.open)+1)
-	modalAt := -1
+	objs := make([]fyne.CanvasObject, 0, len(h.open))
 	for i, w := range h.open {
-		if w.modal {
-			modalAt = i
+		if !w.modal {
+			objs = append(objs, w.inner)
 		}
-	}
-	for i, w := range h.open {
-		if i == modalAt {
-			objs = append(objs, h.shade)
-		}
-		objs = append(objs, w.inner)
 		w.inner.SetActive(i == len(h.open)-1)
-	}
-	if modalAt >= 0 {
-		h.shade.Resize(h.layer.Size())
-		h.shade.Show()
-	} else {
-		h.shade.Hide()
-		objs = append([]fyne.CanvasObject{h.shade}, objs...)
 	}
 	h.layer.Objects = objs
 	if len(h.open) == 0 {
@@ -211,14 +263,36 @@ func (h *canvasHost) refresh() {
 		h.layer.Show()
 	}
 	h.layer.Refresh()
+	if top := h.top(); top == nil || !top.modal {
+		h.shade.Hide()
+		return
+	}
+	layers := h.root.Canvas().Overlays()
+	for _, w := range h.open {
+		if !w.modal {
+			continue
+		}
+		if w.dialogLayer == nil {
+			w.shade = newModalShade()
+			w.dialogLayer = container.New(&frameLayerLayout{host: h, frame: w}, w.shade, w.inner)
+		}
+		h.shade = w.shade
+		// Removing a lower Fyne overlay also removes all overlays above it.
+		// Restore any surviving dialogs if they were closed out of order.
+		if !slices.Contains(layers.List(), fyne.CanvasObject(w.dialogLayer)) {
+			layers.Add(w.dialogLayer)
+		}
+	}
 }
 
 // innerWindow presents one hosted form as a fyne.Window. Only what Form
 // uses is real; the rest is recorded or ignored, which is also what Fyne's
 // own web wrapper does.
 type innerWindow struct {
-	host  *canvasHost
-	inner *container.InnerWindow
+	host        *canvasHost
+	inner       *container.InnerWindow
+	dialogLayer *fyne.Container
+	shade       *modalShade
 
 	title    string
 	icon     fyne.Resource
@@ -237,6 +311,7 @@ type innerWindow struct {
 	onClosed         func()
 	onCloseIntercept func()
 	onTypedKey       func(*fyne.KeyEvent)
+	onTypedRune      func(rune)
 }
 
 var _ fyne.Window = (*innerWindow)(nil)
@@ -374,14 +449,21 @@ func (w *innerWindow) applySize() {
 			w.inner.Resize(w.inner.Size().Add(w.size.Subtract(got)))
 		}
 	}
-	if avail := w.host.layer.Size(); avail.Width > 0 && avail.Height > 0 {
+	if avail := w.availableSize(); avail.Width > 0 && avail.Height > 0 {
 		w.inner.Resize(w.inner.Size().Min(avail).Max(w.inner.MinSize()))
 	}
 	w.inner.Move(w.clampToLayer(w.inner.Position(), w.inner.Size()))
 }
 
+func (w *innerWindow) availableSize() fyne.Size {
+	if l := w.dialogLayer; l != nil && !l.Size().IsZero() {
+		return l.Size()
+	}
+	return w.host.layer.Size()
+}
+
 func (w *innerWindow) center() {
-	avail := w.host.layer.Size()
+	avail := w.availableSize()
 	size := w.inner.Size()
 	w.inner.Move(fyne.NewPos(max(0, (avail.Width-size.Width)/2), max(0, (avail.Height-size.Height)/2)))
 }
@@ -389,7 +471,7 @@ func (w *innerWindow) center() {
 // clampToLayer keeps at least the title bar on the page, so a frame dragged
 // or sized past the edge can still be brought back.
 func (w *innerWindow) clampToLayer(pos fyne.Position, size fyne.Size) fyne.Position {
-	avail := w.host.layer.Size()
+	avail := w.availableSize()
 	if avail.Width <= 0 || avail.Height <= 0 {
 		return fyne.NewPos(max(pos.X, 0), max(pos.Y, 0))
 	}
@@ -403,6 +485,7 @@ func (w *innerWindow) clampToLayer(pos fyne.Position, size fyne.Size) fyne.Posit
 // does nothing with it - which is exactly what "modal" means.
 type modalShade struct {
 	widget.BaseWidget
+	onTap func()
 }
 
 func newModalShade() *modalShade {
@@ -415,7 +498,11 @@ func (s *modalShade) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(canvas.NewRectangle(nil))
 }
 
-func (s *modalShade) Tapped(*fyne.PointEvent)          {}
+func (s *modalShade) Tapped(*fyne.PointEvent) {
+	if s.onTap != nil {
+		s.onTap()
+	}
+}
 func (s *modalShade) TappedSecondary(*fyne.PointEvent) {}
 func (s *modalShade) DoubleTapped(*fyne.PointEvent)    {}
 func (s *modalShade) Scrolled(*fyne.ScrollEvent)       {}

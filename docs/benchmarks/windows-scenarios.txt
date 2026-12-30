@@ -1,0 +1,53 @@
+# Tree, 100 nodes
+goos: windows
+goarch: amd64
+pkg: github.com/Go-Forms/GoForms
+cpu: 12th Gen Intel(R) Core(TM) i3-12100F
+BenchmarkTreeAssembly/rows100/batch=false-8         	     100	   2899291 ns/op	 1158561 B/op	   10593 allocs/op
+BenchmarkTreeAssembly/rows100/batch=false-8         	      92	   2846339 ns/op	 1205876 B/op	   10602 allocs/op
+BenchmarkTreeAssembly/rows100/batch=false-8         	     100	   3268238 ns/op	 1161394 B/op	   10608 allocs/op
+BenchmarkTreeAssembly/rows100/batch=false-8         	     100	   3207033 ns/op	 1372972 B/op	   10579 allocs/op
+BenchmarkTreeAssembly/rows100/batch=false-8         	     100	   2966412 ns/op	 1226519 B/op	   10573 allocs/op
+BenchmarkTreeAssembly/rows100/batch=true-8          	    4288	     84597 ns/op	   36617 B/op	     433 allocs/op
+BenchmarkTreeAssembly/rows100/batch=true-8          	    2452	    132656 ns/op	   33227 B/op	     433 allocs/op
+BenchmarkTreeAssembly/rows100/batch=true-8          	    3720	    188327 ns/op	   40743 B/op	     432 allocs/op
+BenchmarkTreeAssembly/rows100/batch=true-8          	    2113	    147259 ns/op	   32966 B/op	     432 allocs/op
+BenchmarkTreeAssembly/rows100/batch=true-8          	    2432	    253338 ns/op	   32972 B/op	     432 allocs/op
+PASS
+ok  	github.com/Go-Forms/GoForms	11.020s
+
+# Search in participants, first working example
+goos: windows
+goarch: amd64
+pkg: github.com/Go-Forms/GoForms/examples/participants
+cpu: 12th Gen Intel(R) Core(TM) i3-12100F
+BenchmarkParticipantSearch-8   	      40	  13829475 ns/op	 9219046 B/op	   98139 allocs/op
+BenchmarkParticipantSearch-8   	      40	  13596712 ns/op	 9241811 B/op	   98339 allocs/op
+BenchmarkParticipantSearch-8   	      37	  13780838 ns/op	 9264417 B/op	   98488 allocs/op
+BenchmarkParticipantSearch-8   	      46	  13845157 ns/op	 9206090 B/op	   97993 allocs/op
+BenchmarkParticipantSearch-8   	      45	  13831018 ns/op	 9205564 B/op	   97927 allocs/op
+PASS
+
+# Search after caching sort keys and order
+goos: windows
+goarch: amd64
+pkg: github.com/Go-Forms/GoForms/examples/participants
+cpu: 12th Gen Intel(R) Core(TM) i3-12100F
+BenchmarkParticipantSearch-8   	      76	   7839682 ns/op	 7817301 B/op	   70654 allocs/op
+BenchmarkParticipantSearch-8   	      76	   8074325 ns/op	 7833986 B/op	   70768 allocs/op
+BenchmarkParticipantSearch-8   	      74	   8289754 ns/op	 7842124 B/op	   70873 allocs/op
+BenchmarkParticipantSearch-8   	      69	   8600983 ns/op	 7892112 B/op	   71139 allocs/op
+BenchmarkParticipantSearch-8   	      57	   8772518 ns/op	 7860892 B/op	   70950 allocs/op
+PASS
+
+# Search, final form (Designer-compatible grid) with ResetBindingsAt
+goos: windows
+goarch: amd64
+pkg: github.com/Go-Forms/GoForms/examples/participants
+cpu: 12th Gen Intel(R) Core(TM) i3-12100F
+BenchmarkParticipantSearch-8   	     199	   3049224 ns/op	 2524630 B/op	   23657 allocs/op
+BenchmarkParticipantSearch-8   	     201	   3058081 ns/op	 2544249 B/op	   23822 allocs/op
+BenchmarkParticipantSearch-8   	     196	   3006137 ns/op	 2513243 B/op	   23552 allocs/op
+BenchmarkParticipantSearch-8   	     199	   2945879 ns/op	 2520506 B/op	   23577 allocs/op
+BenchmarkParticipantSearch-8   	     198	   3020393 ns/op	 2528000 B/op	   23668 allocs/op
+PASS

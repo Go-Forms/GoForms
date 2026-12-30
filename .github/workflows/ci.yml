@@ -22,6 +22,68 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    name: Headless tests, reference and WebAssembly
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check module files
+        run: go mod tidy -diff
+      - name: Test without a display and type-check copied examples
+        run: go test -tags ci,doccheck ./...
+      - name: Check the optional form benchmark
+        run: go vet -tags ci,formbench ./examples/participants
+      - name: Check reference links and search
+        run: node --test internal/cmd/gendocs/reference.test.cjs
+      - name: Check WebAssembly file writes in Node
+        run: |
+          GOOS=js GOARCH=wasm go test -c -o "$RUNNER_TEMP/stream.test.wasm" ./internal/browserfile
+          runner="$(go env GOROOT)/misc/wasm/wasm_exec_node.js"
+          if [ ! -f "$runner" ]; then runner="$(go env GOROOT)/lib/wasm/wasm_exec_node.js"; fi
+          env -i PATH="$PATH" node "$runner" "$RUNNER_TEMP/stream.test.wasm"
+      - name: Compile for browsers
+        run: GOOS=js GOARCH=wasm go build ./...
+
+  designer:
+    name: WinForms-style designer compatibility
+    runs-on: ubuntu-latest
+    env:
+      CGO_ENABLED: "0"
+      GOWORK: "off"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/checkout@v4
+        with:
+          repository: Go-Forms/GoFormsDesigner
+          # Tool source from version 0.13.0. Update together with the fixtures.
+          ref: 5b6840430d7920a05f59a11a1144f441e478e75e
+          path: .designer
+          persist-credentials: false
+      - name: Parse, edit and reopen GoForms templates and the participants form
+        run: |
+          export GOFORMS_DESIGNER="$RUNNER_TEMP/goformsdesigner"
+          go build -C .designer/tool -o "$GOFORMS_DESIGNER" .
+          go test -tags ci,designer -run '^TestDesignerRoundTrip$' -count=1 ./cmd/goforms
+      - name: Compile the designer catalogue and its four form templates
+        run: |
+          export GOFORMS_DIR="$GITHUB_WORKSPACE"
+          go test -C .designer/tool -count=1 -run '^(TestGeneratedCodeCompilesAgainstGoForms|TestFormTemplatesBuildAndOpen)$' .
+
   test:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

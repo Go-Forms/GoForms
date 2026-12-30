@@ -7,31 +7,25 @@ It is not a code generator you run once. The file on disk is the model: the
 extension parses your Go source, shows it, and writes your edits back into the
 same source. Anything it does not recognise is left untouched.
 
-![The designer editing a form](images/designer-canvas.png)
+![Editing a GoForms TextBox with the toolbox and outline visible](../site/assets/designer-en.jpg)
 
 ## Installing
 
-Take the `.vsix` from the [latest release](https://github.com/Go-Forms/GoFormsDesigner/releases/latest),
-or build it yourself:
+Install [GoForms Designer](https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer)
+or use the VSIX in the [latest GitHub release](https://github.com/Go-Forms/GoFormsDesigner/releases/latest).
+For a named VS Code profile, include `--profile "My profile"`. Go 1.23+
+must be on PATH for the first activation. Desktop apps also need a C compiler.
 
-```
-cd GoFormsDesigner
-npm install
-npm run package
-code --install-extension goforms-designer-0.10.2.vsix
-```
-
-If you use VS Code **profiles**, install into the one you actually work in -
-otherwise the extension is registered but invisible:
-
-```
-code --profile "My profile" --install-extension goforms-designer-0.10.2.vsix
+```sh
+code --install-extension goforms.goforms-designer
 ```
 
-Reload the window afterwards (`Developer: Reload Window`); a running instance
-does not pick up a CLI install.
-
-The extension builds its Go helper on first use, so `go` has to be on `PATH`.
+Run **GoForms: Quick Start**. Choose a parent folder and a project name.
+Press **EN** to change the designer from Russian to English. On an empty
+form, click **Add a text box and a button**. Double-click the button,
+insert `mf.textBox1.SetText("Hello!")` inside the new handler, save, then
+press **Shift+F7** and **Run**. The text appears when you click the button
+in the running application.
 
 ## Commands
 
@@ -70,28 +64,17 @@ left unset keeps the toolkit default and is still drawn in the preview as the
 default it falls through to, so the preview shows what the theme *will* look
 like rather than only what it sets.
 
-![The theme editor](images/designer-theme.png)
+![The theme editor with a live preview](../site/assets/theme-ru.jpg)
 
 ## The window
 
-The canvas is on the left, and one panel on the right with three tabs, as in
-Visual Studio:
+The following layout applies to Designer 0.14 and later.
 
-- **Controls** - the toolbox, grouped into Common Controls, Containers,
-  Menus & Toolbars and Data, with a search box. Clicking a type adds it to the
-  form, or into the selected container.
-
-  ![The toolbox](images/designer-toolbox.png)
-  A type of your own project that embeds a GoForms control and has a `NewX()`
-  or `NewX(w, h float32)` constructor is listed first, under Project Controls.
-- **Properties** - everything about the selected control: its own properties,
-  then the ones every control has (Anchor, Dock, Padding, Visible, Enabled,
-  ForeColor, BackColor, Font), with visual editors for Anchor, Dock, colours and
-  fonts. A property the file sets is bold, with ↺ to reset it; the box below
-  says what the property under the mouse does. Clicking a control on the canvas
-  switches to this tab automatically.
-- **Outline** - the form as a tree, front-most first; drag a control onto a
-  container to move it in, or above or below another to change the z-order.
+- **Toolbox** on the left. Use **Alt+1**, type a name such as `TextBox` or `поле`, then press Enter. Click the star to pin frequent controls in this workspace. The toolbox also discovers project controls with supported constructors.
+- **Canvas** in the middle. Drag controls onto the form or a container. **Alt+0** hides the side panes and restores them on the next press. The tray below holds nonvisual components such as Timer.
+- **Properties** on the right. Select a control by name in the object list, edit its bounds, or use **Alt+2** to find a property. A bold value can be reset. Hover to see an explanation and a Go example. Press **Alt+F1** for an offline reference page.
+- **Events** via **Alt+3**. Search by name and press Enter in a handler field to create or open the method.
+- **Document outline** under the properties. Drag an item to another container or reorder siblings. Drag pane borders to resize them. Double-click a divider to reset it.
 
 ## Editing
 
@@ -99,17 +82,17 @@ Visual Studio:
 |---|---|
 | Select | click; Ctrl or Shift click to extend; drag a rectangle on the form, or inside a selected container; `Ctrl+A` for the container's controls |
 | Move | drag (a selected container by its ✥); snaps to siblings' edges and centres and the container's sides; Alt drags freely; arrow keys nudge, Ctrl by eight |
-| Resize | drag the corner handle, or Shift+arrows |
+| Resize | drag an edge or corner grip, or use Shift+arrows |
 | Copy, cut, paste, duplicate | `Ctrl+C` / `Ctrl+X` / `Ctrl+V` / `Ctrl+D` - with everything inside, into another form too |
 | Z-order | Bring to Front / Send to Back in the right-click menu |
 | Wire the default event | double-click the control (the form: Load) |
 | Smart tag | the ◂ on a selected control: Dock in Parent Container, Add Tab, Edit Columns... |
-| Delete | `Del`, or the button at the bottom of Properties |
-| Undo / redo | `Ctrl+Z` / `Ctrl+Y` - a step covers both files of the form |
+| Delete | `Del` or the toolbar delete button |
+| Undo / redo | `Ctrl+Z` / `Ctrl+Y` for files touched by that step |
 | Up a level | `Esc`: the container, then the form |
 | Unwire an event | ✕ beside it in Events - the method stays in the code |
 | Reparent | drag onto a container, or use the **Parent** picker |
-| Rename | the **Name** box - renames the field, every reference, and the handler |
+| Rename | press `F2` and change **Name** to rename the field and conventional handlers |
 | Resize the form | drag the handle at its bottom-right corner |
 
 Deletion is immediate and undoable, which is how the WinForms designer behaves.
@@ -193,6 +176,22 @@ approximated:
   under the mouse, the boundaries between its columns and rows drag to resize
   them, and the **Columns and rows** group edits their size types.
 
+## Keeping a hand-written form editable
+
+Generate a main form with `go run ./cmd/goforms new ./work/task1`, then
+open `work/task1/MainForm-designer.go`. The [participants form](../examples/participants/MainForm-designer.go)
+shows the source shape tested with [Designer 0.13.0](https://github.com/Go-Forms/GoFormsDesigner/tree/5b6840430d7920a05f59a11a1144f441e478e75e).
+
+- Put direct constructor calls and numeric `SetBounds` calls in `initializeComponent`.
+- Write the `goforms.Anchor…` flags in `SetAnchor`. Locally named expressions may display incorrectly.
+- Use `NewDataGridView("Code", "Name")` and indexed setters such as
+  `SetColumnDataPropertyName`. The Go compiler also accepts `NewDataGridViewColumns`,
+  but this designer version skips that constructor.
+- Keep the data and application logic in the paired Go file.
+
+The [round-trip test](../cmd/goforms/designer_test.go) checks the source
+after a real edit with the Designer CLI. See the [verification commands](architecture.md).
+
 ## Reading and writing your file
 
 Only the shape the designer understands is touched:
@@ -205,7 +204,7 @@ type MainForm struct {
 
 func (mf *MainForm) initializeComponent() {
 	mf.btn = goforms.NewButton("Go")   // construction
-	mf.btn.SetBounds(...)              // bounds, properties, event wiring
+	mf.btn.SetBounds(20, 20, 120, 32)              // bounds, properties, event wiring
 	mf.AddControl(mf.btn)              // parenting
 }
 ```
@@ -215,13 +214,14 @@ they have a cell of their own, and its tracks are `SetColumnStyle` /
 `SetRowStyle` calls. A control of the project's own is written with its
 package's import, which goes again when the last one is removed.
 
-A control type it does not know is still shown - as a read-only placeholder -
-so the file is never silently corrupted. Timers, menus, and anything else in
-`initializeComponent` are left exactly as written.
+A recognized declaration with an unsupported control may appear as a
+read-only placeholder. Source outside the parser's supported syntax may
+be omitted from the canvas. Check the source diff when editing such a form.
 
 Edits go through the Go helper, which parses and splices the source rather than
-regenerating it, so your formatting and comments survive. The whole batch is
-atomic: if any part of an edit fails, the file is restored.
+regenerating it, so your formatting and comments survive. The designer checks for unsaved and external edits before it writes.
+Save manual changes before editing the same file on the canvas. Undo stops
+if the affected source has changed since that step.
 
 Because the helper writes the file directly, VS Code's own undo does not cover
 designer edits - the designer keeps its own history, which is what `Ctrl+Z`

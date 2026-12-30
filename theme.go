@@ -204,7 +204,7 @@ func (c *ControlBase) SetStyle(s Style) {
 // to the children of any container - the local counterpart of SetTheme, for
 // when one form should differ from the rest of the application.
 func (f *Form) ApplyStyle(s Style) {
-	applyStyleTo(f.controls, s)
+	applyStyleTo(f.children, s)
 }
 
 // ApplyStyle applies a Style to this container's children, recursively.

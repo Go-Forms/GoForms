@@ -8,6 +8,7 @@
   A Windows Forms-style GUI framework for Go.<br>
   <a href="https://go-forms.github.io/GoForms/">Website</a> ·
   <a href="https://go-forms.github.io/GoForms/guide.html">Guide</a> ·
+  <a href="docs/ru/README.md">По-русски</a> ·
   <a href="docs/README.md">Reference</a> ·
   <a href="https://github.com/Go-Forms/GoFormsDesigner">Designer</a> ·
   <a href="https://github.com/Go-Forms/GoFormsShowcase">Showcase</a>
@@ -19,27 +20,67 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
 </p>
 
-A Windows Forms-style GUI framework for Go. GoForms gives you the WinForms
-mental model — a `Form` with absolutely-positioned `Control`s, C#-style
-events (`button.Click.Handle(...)`), and a designer/logic file split for
-every form — while the actual rendering, windowing and input handling is
-done by [Fyne](https://fyne.io) underneath. That gets you fast, GPU-accelerated,
-cross-platform rendering (Windows/Linux/macOS) without hand-writing a Win32
-message loop.
+Build desktop forms in Go with the familiar WinForms workflow. Place controls
+with `SetBounds`, handle `button.Click`, and let `Dock` and `Anchor` respond
+to resizing. [Fyne](https://fyne.io) provides the window, rendering and input.
 
-GoForms is **not** a wrapper that just renames Fyne's API. It's a real
-compatibility layer: absolute `X, Y, Width, Height` positioning instead of
-Fyne's flex/grid layouts, a `Control` interface every widget implements,
-container controls whose children are positioned relative to the container
-(like WinForms, not like the screen), and a multicast `Event[T]` type that
-behaves like a C# event.
+**[Быстрый старт и шпаргалка на русском](docs/ru/README.md)** ·
+[Приложение «Участники»](examples/participants/README.md) ·
+[Замеры производительности](docs/performance.md)
+
+Open **`site/ru/reference.html`** in a browser from your local checkout.
+Search the Russian API reference with `Ctrl+K` or `/`. Try `Button.Click`,
+`Rows.AddRange` or `привязка`. Every example can be copied as a complete Go
+program or a fragment for an existing form. No web server or network is needed.
+
+## Install v0.5.0
+
+Inside an existing Go module, run `go get github.com/Go-Forms/GoForms@v0.5.0`.
+For drag-and-drop editing, install [GoForms Designer](https://marketplace.visualstudio.com/items?itemName=goforms.goforms-designer)
+in VS Code and run **GoForms: Quick Start**. The designer starts in Russian.
+Use **EN** to switch the workbench to English. See the [release notes](docs/releases/v0.5.0.md)
+for changes to data binding, modal dialogs and keyboard input.
+
+## Run from this checkout
+
+Use Go 1.23 or later and the [Fyne desktop prerequisites](https://docs.fyne.io/started/quick/).
+On Windows, check that `gcc --version` works and `go env CGO_ENABLED` prints `1`.
+Run each example separately, closing its window before the next command.
+
+```sh
+go run ./examples/hello
+go run ./examples/participants
+```
+
+Use an example as your starting point, with imports and a complete `main`.
+Omit the search term to list all examples.
+
+```sh
+go run ./cmd/goforms examples DataGridView
+go run ./cmd/goforms example DataGridView_batch ./work/grid
+go run ./work/grid
+```
+
+Start a task in the current module. The generator is optional.
+
+```sh
+go run ./cmd/goforms new ./work/task1
+go run ./cmd/goforms form DetailsForm ./work/task1
+go run ./work/task1
+```
+
+`new` creates `main.go`, `MainForm-designer.go` and `MainForm.go` in an empty
+directory. `form` adds a pair of files to that package. Call `NewDetailsForm().Show()`
+from a handler to display it. Neither command replaces existing files.
+`work/` is ignored by this repository. Copy your solution or track it in
+your own module if you want to keep it under version control.
 
 ## Quick example
 
 ```go
 package main
 
-import "github.com/Go-Forms/GoForms"
+import goforms "github.com/Go-Forms/GoForms"
 
 func main() {
 	goforms.NewApplication("com.example.myapp")
@@ -113,22 +154,29 @@ func (mf *MainForm) btnGreet_Click(sender any, e goforms.MouseEventArgs) {
 }
 ```
 
-This split is exactly so a future visual designer (see "VS Code designer" below)
-could regenerate `*-designer.go` from a drag-and-drop canvas without ever
-touching your hand-written logic.
+The [visual designer](docs/designer.md) can rewrite the layout while your
+logic stays in the paired Go file. The command-line templates keep the same
+two-file convention within one package.
 
-### Adding GoForms to a new project
+### Adding GoForms to another module
 
+For a published release, run `go get github.com/Go-Forms/GoForms@latest`
+inside your module. New features in this checkout may be ahead of that release.
+To use the **exact local version** in a sibling project, put your application
+code in the sibling directory and run these commands **there**. Skip `go mod init`
+if it already has a `go.mod`.
+
+```sh
+go mod init example.com/myapp
+go mod edit "-require=github.com/Go-Forms/GoForms@v0.5.0"
+go mod edit "-replace=github.com/Go-Forms/GoForms=../GoForms"
+go mod tidy
+go run .
 ```
-go mod init yourapp
-```
 
-```go.mod
-require github.com/Go-Forms/GoForms v0.1.0
-```
-
-Then `go mod tidy`. Nothing else is needed — GoForms has no code generation
-step and no CLI.
+The local `replace` selects the source. Keep that folder available or update
+the dependency to a published version with the required features before sharing.
+See [migration notes and implementation details](docs/architecture.md).
 
 ## Architecture
 
@@ -139,14 +187,13 @@ step and no CLI.
   `container.NewWithoutLayout` surface. `AddControl`/`RemoveControl`/`Controls()`,
   `Text`/`SetText`, `ClientSize`/`SetClientSize`, `SetBackColor`, `CenterOnScreen`,
   `SetFixedSize`, `SetIcon`, `SetMainMenu`, `Show`/`Hide`/`Close`, and
-  `ShowDialog()`/`CloseWithResult()` for modal-style dialogs (see below).
-  Lifecycle events: `Load`, `Closing` (cancelable via `*CancelEventArgs`),
+  `ShowDialogAsync()`/`CloseWithResult()` for dialogs (see below).
+  Lifecycle events include `Load`, `Shown`, `Closing` (cancelable via `*CancelEventArgs`),
   `Closed`, `Resize`, `KeyDown`.
 - **`Control`** (`control.go`) — the interface every widget implements:
   `Object()`, `Bounds()`/`SetBounds`/`SetLocation`/`SetSize`, `Name`/`Tag`,
   `Visible`/`Enabled`, `SetContextMenu`. **`ControlBase`** is the struct every
-  concrete control embeds to get all of this for free — a new control only
-  has to construct its Fyne widget and call `initBase(widget, width, height)`.
+  concrete control embeds. See the [extension guide](docs/architecture.md).
 - **`ContainerControl`** (`containercontrol.go`) — the base for controls that
   host children *relative to their own top-left corner* rather than the
   form's (Panel, GroupBox, ScrollBox, TabPage): `AddControl`/`RemoveControl`/`Controls()`.
@@ -176,7 +223,7 @@ your control will silently ignore resizes made through the base type's methods.
 GoForms containers have no implicit "same parent = same group" behavior),
 `ComboBox`, `ListBox`, `TrackBar` (slider), `NumericUpDown`, `DateTimePicker`
 (button + popup calendar), `ColorDialog` / `ColorPickerButton`,
-`MaskedTextBox` (WinForms mask characters `0 9 L ? A #`), `CheckedListBox`,
+`MaskedTextBox` (WinForms mask characters `0 9 L ? A a & C #`), `CheckedListBox`,
 `MonthCalendar`, `DomainUpDown`, `ScrollBar`
 (`NewHScrollBar`/`NewVScrollBar`).
 
@@ -208,8 +255,7 @@ thread that has to paint them.
 
 **Non-visual:** `Timer` (`Start`/`Stop`, `Tick` event, runs on a real
 `time.Ticker` and marshals back to the UI thread via `fyne.Do`), `ToolTip`
-(built on the `MouseEnter`/`MouseLeave` events every control raises, so it
-works on any of them), `ImageList`.
+(for controls that raise `MouseEnter` and `MouseLeave`), `ImageList`.
 
 **Layout:** every control has `Anchor` (`AnchorTop|AnchorLeft|...`), `Dock`
 (`DockTop`/`Bottom`/`Left`/`Right`/`Fill`) and `Padding`, applied by the
@@ -222,7 +268,7 @@ Fyne gives no window-resize callback, so all of this rides on a custom
 raises `Form.Resize`.
 
 **Styling:** `style.go` — `Color` (= `color.Color`), `RGB`/`RGBA` helpers,
-`TextAlign`, and `Font` (`Family`, `Size`, `Bold`, `Italic`). `Control` has
+`TextAlign`, and `Font` (`Family`, `Size`, `Bold`, `Italic`). Concrete controls expose
 `SetFont`, `SetForeColor`, `SetBackColor`, `SetTabIndex` and `SetTabStop`.
 
 The value is always recorded so the designer can read it back, but it only
@@ -232,10 +278,9 @@ changes what you *see* on controls that render their own text or background —
 and exposes no per-instance override. Ask `control.FontSupported()` rather
 than guessing.
 
-### Events: every control has the full Control surface
+### Events and keyboard input
 
-Every control embeds `ControlBase`, which embeds `ControlEvents`, so this
-works on any of them:
+Built-in controls embed `ControlEvents` through `ControlBase`. Here are two handlers.
 
 ```go
 btn.Click.Handle(func(sender any, e goforms.MouseEventArgs) {
@@ -259,35 +304,17 @@ Coordinates in `MouseEventArgs` are relative to the control that raised the
 event, as in WinForms. `sender` is the concrete control once it has been
 added to a Form or container (that is where it learns what it is).
 
-**How this works, and why it matters.** Fyne runs its hit test *once* per
-event: it finds the topmost object implementing *any* interaction interface
-and only then decides what to call on it. So wrapping a widget in an outer
-object loses every event to that widget as soon as it implements even one of
-those interfaces — and nearly all of them implement `fyne.Focusable`. That
-is why context menus never worked on interactive controls.
+Use `Handle` for a permanent handler. `stop := btn.Click.Subscribe(handler)`
+gives you a function to detach the handler. Changes during dispatch take effect
+on the next event. For composite widgets use their semantic events such as
+`SelectedIndexChanged`, `NodeSelected` or `CellClick`.
 
-`initBase` therefore puts a transparent `interactionArea` **on top of** each
-control's widget (see `interaction.go`). It wins the hit test uniformly,
-raises the GoForms events, and then forwards the event to the widget beneath
-so the control keeps working — clicks still press buttons, typing still
-reaches text boxes, hovering still highlights.
-
-Containers are the exception: their overlay goes *below* their children, so
-a click on a child reaches the child and a click on empty space reaches the
-container, exactly as WinForms behaves.
-
-> Side effect worth knowing: `SetContextMenu` now works on **every** control,
-> including `TextBox`, `ListBox`, `ComboBox` and `ListView`, which the old
-> wrapper approach could never support.
-
-Two honest limitations:
-
-- Fyne reports modifier state only with *mouse* events, never with key
-  events, so `KeyEventArgs`' `Shift`/`Control`/`Alt`/`Super` carry the most
-  recent state the toolkit reported. For reliable Ctrl-combinations use
-  Fyne's shortcut support on the Form's canvas.
-- `Handled` is advisory: Fyne offers no way to stop an already-dispatched
-  key from reaching the underlying widget.
+`SetTabIndex` and `SetTabStop` control navigation on supported widgets.
+`SetAcceptButton` and `SetCancelButton` assign Enter and Escape on a form.
+For key filtering, call `form.SetKeyPreview(true)` and set `e.Handled = true`
+in `PreviewKeyDown` or `PreviewKeyPress`. Regular `KeyDown` and `KeyPress`
+pass copies. The driver can consume Tab, shortcuts and nested widget input.
+See [events and threading](docs/events.md).
 
 ### GroupBox draws its own frame
 
@@ -359,16 +386,15 @@ container and can't have a scrollbar switched off:
   what you set, so the designer round-trips correctly.
 
 **Editing:** cells are editable unless the grid or the column is
-`ReadOnly`. Clicking a cell selects it; clicking the already-selected cell
-opens its editor (Fyne's `Table` has no double-tap of its own, so this is
-the closest faithful gesture). `BeginEdit`/`EndEdit` drive it from code.
-`CellValueChanged` fires for user edits only — `SetCell` is silent, exactly
-as in WinForms.
+`ReadOnly`. Click a cell to select it. Click it again or press F2 to open the editor. `BeginEdit` and `EndEdit` do this from code.
+`CellValueChanged` reports user edits. `SetCell` is silent for this event.
+On a bound grid it writes through to the model. `TrySetCell` returns conversion
+errors to the caller. Use `BindingSource.DataError` for validation feedback.
 
-> The visual designer re-implements this whole sizing policy in
-> `media/designer.js` so the canvas shows what will really appear. If you
-> change the policy here, change it there too — the port is marked with a
-> comment pointing back at this file.
+For bulk loads, call `grid.AddRows(rows...)` or surround a loop with
+`grid.BeginUpdate()` and `defer grid.EndUpdate()`. Keep fixed heights and
+`SizeFixed` or `SizeFill` for large sets. `SizeToContent` measures cell text.
+See [reproducible benchmarks and limitations](docs/performance.md).
 
 ### ScrollBox and relative coordinates
 
@@ -380,71 +406,59 @@ to the *content area*, never the viewport or the screen — exactly like
 `Panel.AutoScroll` in WinForms, where a child's `Location` doesn't change as
 the user scrolls.
 
-### Switching between forms / dialogs
+### Switching between forms
 
-Multiple forms are just multiple `*goforms.Form` values — show, hide or close
-them independently with `Show()`/`Hide()`/`Close()`. For modal-style dialogs,
-use `ShowDialog()`, which blocks the *calling goroutine* until the dialog
-closes and returns whatever `DialogResult` was passed to `CloseWithResult`:
+Use `Show()` for an independent form. A handler can open a dialog and keep
+processing input with `ShowDialogAsync`. The child calls `CloseWithResult`.
 
 ```go
-button.Click.Handle(func(sender any, e goforms.EventArgs) {
-	// ShowDialog blocks - it must never run on the UI goroutine, or it
-	// freezes the whole app (including the dialog you're trying to show).
-	go func() {
-		dlg := NewSettingsForm()
-		result := dlg.ShowDialog()
-		fyne.Do(func() {
-			if result == goforms.DialogOK {
-				// ...
-			}
-		})
-	}()
+button.Click.Handle(func(any, goforms.MouseEventArgs) {
+    dialog := goforms.NewForm("Confirm", 320, 120)
+    ok := goforms.NewButton("OK")
+    ok.SetBounds(196, 60, 104, 36)
+    ok.Click.Handle(func(any, goforms.MouseEventArgs) {
+        dialog.CloseWithResult(goforms.DialogOK)
+    })
+    dialog.AddControl(ok)
+    dialog.SetAcceptButton(ok)
+    button.SetEnabled(false)
+    dialog.ShowDialogAsync(func(result goforms.DialogResult) {
+        button.SetEnabled(true)
+        if result == goforms.DialogOK {
+            label.SetText("Confirmed")
+        }
+    })
 })
 ```
 
-This is the one place GoForms' single-threaded Fyne event loop leaks through
-the WinForms illusion: `Form.ShowDialog` is documented in `form.go` with the
-same warning.
+A modal dialog blocks input to other open GoForms forms on desktop and in the
+browser. For an independent window use `Show` and subscribe to `Closed`. `ShowDialog()` waits for a result and is only suitable
+for a worker goroutine with a running UI loop. Return background work through
+`form.BeginInvoke`. Work queued for an already closed form is discarded.
 
-### Context menus (previously a known limitation)
+### Context menus
 
-`Control.SetContextMenu` now works on **every** control, including the
-interactive ones (`TextBox`, `ListBox`, `ComboBox`, `ListView`, `TreeView`,
-...).
+`SetContextMenu` works on interactive leaf controls, empty container space,
+`ListBox`, `ListView`, `TreeView` labels and the `DataGridView` surface.
+Right-click keeps the current selection. The active cell editor has its own menu.
+Check `ContextMenuSupported()` on the concrete control. See the [list and tree
+example](example_tree_test.go).
 
-It used to work only on passive controls. Fyne resolves a click by finding
-the topmost object implementing *any* interaction interface and only then
-deciding what to call on it, so an outer right-click-only wrapper lost the
-event to any widget implementing even one of those interfaces - which is
-nearly all of them. `ListBox` carried a bespoke `listWidget` purely to work
-around this.
+## Extending and testing GoForms
 
-The interaction overlay (see "Events" above) sits *on top of* each control
-instead of wrapping it, so it wins the hit test uniformly. `listWidget` and
-the `contextMenuHost` escape hatch are both gone.
+Start with [the internal design and compatibility notes](docs/architecture.md).
+For a custom control in another package embed an existing `*goforms.Button` or
+`*goforms.Panel`. For a new built-in widget, follow the interaction and layout
+contracts described there.
 
-## Extending GoForms
+```sh
+go test -tags ci ./...
+go test -tags ci,doccheck ./internal/cmd/gendocs
+go run ./internal/cmd/gendocs -check
+go run ./internal/cmd/gendocs -bundle GoForms-reference.html
+node --test internal/cmd/gendocs/reference.test.cjs
+```
 
-Anyone can add a new control as long as it follows the pattern:
-
-1. Embed `ControlBase` (leaf control) or `ContainerControl` (holds children
-   at container-relative coordinates).
-2. Construct your Fyne widget, wire its callbacks to `Event[T]` fields, call
-   `initBase(widget, width, height)` (or `initContainer(outer, inner, w, h)`
-   for containers with their own chrome, e.g. `GroupBox`'s card).
-3. If your control has its own chrome that must resize (a background rect,
-   an inner content container, ...), redeclare `SetBounds`/`SetSize`/`SetLocation` —
-   see "A note on Go vs. C#" above.
-4. One file per control, doc comments phrased as `X mirrors System.Windows.Forms.Y`.
-
-That's the whole contract — no registration step, no interface beyond `Control`.
-
-## Future work
-
-- A VS Code extension for visually editing `*-designer.go` (drag/resize
-  controls on a canvas, regenerate the designer file, look up or stub event
-  handlers in the paired hand-written file). Not started.
-- Extend the `contextMenuHost` fix to the rest of the interactive controls.
-- Per-control styling (Font, ForeColor) beyond what a handful of controls
-  expose today, once Fyne's per-widget theming story allows it.
+The first command runs with the software driver. Desktop builds and race
+tests also need the platform dependencies. The `-bundle` command writes a standalone, searchable reference
+that opens directly from disk. No server or Node.js runtime is required to read it.

@@ -1,6 +1,8 @@
 package goforms
 
 import (
+	"fmt"
+	"math"
 	"strconv"
 	"strings"
 
@@ -38,6 +40,10 @@ type NumericUpDown struct {
 
 // NewNumericUpDown mirrors `new NumericUpDown { Minimum = min, Maximum = max, Value = value }`.
 func NewNumericUpDown(min, max, value float64) *NumericUpDown {
+	min, max = numberRange(min, max)
+	if !finite(value) {
+		value = min
+	}
 	n := &NumericUpDown{min: min, max: max, increment: 1}
 	n.value = clamp(value, min, max)
 
@@ -54,6 +60,7 @@ func NewNumericUpDown(min, max, value float64) *NumericUpDown {
 	cont := container.NewWithoutLayout(n.entry, n.upBtn, n.downBtn)
 	n.cont = cont
 	n.initBaseComposite(cont, width, height)
+	n.ownWidgets(n.entry, n.upBtn, n.downBtn)
 	n.layout(width, height)
 	return n
 }
@@ -65,7 +72,9 @@ func (n *NumericUpDown) onEntryChanged(s string) {
 	if n.updating {
 		return
 	}
-	v, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	// Accept either decimal separator and keep transient drafts such as
+	// "-" or "2," editable. Never write NaN or infinity into a binding.
+	v, err := parseNumericValue(s, 64)
 	if err != nil {
 		return
 	}
@@ -79,13 +88,7 @@ func (n *NumericUpDown) onEntryChanged(s string) {
 
 // step adjusts Value by delta, mirroring the up/down spinner buttons.
 func (n *NumericUpDown) step(delta float64) {
-	v := clamp(n.value+delta, n.min, n.max)
-	changed := v != n.value
-	n.value = v
-	n.setEntryText(v)
-	if changed {
-		n.ValueChanged.Fire(n, EventArgs{})
-	}
+	n.SetValue(clamp(n.value+delta, n.min, n.max))
 }
 
 // setEntryText rewrites the entry's displayed text without re-triggering
@@ -101,6 +104,9 @@ func (n *NumericUpDown) Value() float64 { return n.value }
 
 // SetValue mirrors NumericUpDown.Value's setter, clamping to [Min, Max].
 func (n *NumericUpDown) SetValue(value float64) {
+	if !finite(value) {
+		return
+	}
 	v := clamp(value, n.min, n.max)
 	changed := v != n.value
 	n.value = v
@@ -115,7 +121,13 @@ func (n *NumericUpDown) Min() float64 { return n.min }
 
 // SetMin mirrors NumericUpDown.Minimum's setter, re-clamping Value if needed.
 func (n *NumericUpDown) SetMin(min float64) {
+	if !finite(min) {
+		return
+	}
 	n.min = min
+	if n.max < min {
+		n.max = min
+	}
 	n.SetValue(n.value)
 }
 
@@ -124,7 +136,13 @@ func (n *NumericUpDown) Max() float64 { return n.max }
 
 // SetMax mirrors NumericUpDown.Maximum's setter, re-clamping Value if needed.
 func (n *NumericUpDown) SetMax(max float64) {
+	if !finite(max) {
+		return
+	}
 	n.max = max
+	if n.min > max {
+		n.min = max
+	}
 	n.SetValue(n.value)
 }
 
@@ -132,7 +150,11 @@ func (n *NumericUpDown) SetMax(max float64) {
 func (n *NumericUpDown) Increment() float64 { return n.increment }
 
 // SetIncrement mirrors NumericUpDown.Increment's setter.
-func (n *NumericUpDown) SetIncrement(increment float64) { n.increment = increment }
+func (n *NumericUpDown) SetIncrement(increment float64) {
+	if finite(increment) && increment >= 0 {
+		n.increment = increment
+	}
+}
 
 // layout positions the entry and the stacked spinner buttons within the
 // composite container for the given overall size.
@@ -170,6 +192,18 @@ func (n *NumericUpDown) SetLocation(x, y float32) {
 	n.SetBounds(x, y, n.Bounds().Width, n.Bounds().Height)
 }
 
+func finite(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
+
+func numberRange(lo, hi float64) (float64, float64) {
+	if !finite(lo) {
+		lo = 0
+	}
+	if !finite(hi) || hi < lo {
+		hi = lo
+	}
+	return lo, hi
+}
+
 func clamp(v, min, max float64) float64 {
 	if v < min {
 		return min
@@ -182,6 +216,20 @@ func clamp(v, min, max float64) float64 {
 
 // formatNumericValue renders a float64 without unnecessary trailing zeros,
 // e.g. 5 -> "5", 5.5 -> "5.5".
+// Both a bound text editor and a spinner accept the decimal separator
+// used by a Russian keyboard. Repeated separators and overflow are errors.
+func parseNumericValue(s string, bits int) (float64, error) {
+	text := strings.Replace(strings.TrimSpace(s), ",", ".", 1)
+	v, err := strconv.ParseFloat(text, bits)
+	if err != nil {
+		return 0, err
+	}
+	if !finite(v) {
+		return 0, fmt.Errorf("expected a finite number, got %q", s)
+	}
+	return v, nil
+}
+
 func formatNumericValue(v float64) string {
 	return strconv.FormatFloat(v, 'f', -1, 64)
 }

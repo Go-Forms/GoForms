@@ -91,7 +91,9 @@ func (v *ViewContainer) AddPage(title string) *ViewPage {
 	page.initContainer(inner, inner, cw, ch)
 
 	index := len(v.pages)
+	v.ownPart(page, func() bool { return v.selected == index })
 	btn := widget.NewButton(title, func() { v.SetSelectedIndex(index) })
+	v.ownWidgets(btn)
 	v.buttons = append(v.buttons, btn)
 	v.strip.Add(btn)
 
@@ -124,6 +126,7 @@ func (v *ViewContainer) SetSelectedIndex(i int) {
 		return
 	}
 	if v.selected >= 0 && v.selected < len(v.pages) {
+		v.pages[v.selected].resetSubtree()
 		v.pages[v.selected].Object().Hide()
 	}
 	v.selected = i

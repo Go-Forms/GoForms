@@ -28,12 +28,9 @@ type DateTimePicker struct {
 // NewDateTimePicker mirrors `new DateTimePicker { Value = initial }`.
 func NewDateTimePicker(initial time.Time) *DateTimePicker {
 	d := &DateTimePicker{value: initial}
-	btn := widget.NewButton(initial.Format(dateTimePickerFormat), func() {
-		d.togglePopup()
-	})
-	d.btn = btn
-	size := btn.MinSize()
-	d.initBase(btn, size.Width, size.Height)
+	d.btn = &widget.Button{Text: initial.Format(dateTimePickerFormat), OnTapped: d.togglePopup}
+	d.initInteractive(d.btn, 0, 0)
+	d.onInputReset(d.closePopup)
 	return d
 }
 
@@ -47,27 +44,29 @@ func NewDateTimePicker(initial time.Time) *DateTimePicker {
 // something that was already gone, so the calendar only came back on the
 // second click.
 func (d *DateTimePicker) togglePopup() {
-	if d.popupOpen() {
+	if d.popupOpen() || !d.acceptsInput() {
 		d.closePopup()
 		return
 	}
 	// Drop a popup Fyne has already hidden before building the next one.
 	d.closePopup()
 
-	canvas := fyne.CurrentApp().Driver().CanvasForObject(d.btn)
+	canvas := fyne.CurrentApp().Driver().CanvasForObject(d.Object())
 	if canvas == nil {
 		return
 	}
 
 	cal := widget.NewCalendar(d.value, func(t time.Time) {
-		d.setValue(t)
 		d.closePopup()
+		if d.acceptsInput() {
+			d.setValue(t)
+		}
 	})
 
 	popup := widget.NewPopUp(cal, canvas)
 	d.popup = popup
 
-	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(d.btn)
+	pos := fyne.CurrentApp().Driver().AbsolutePositionForObject(d.Object())
 	pos = pos.Add(fyne.NewPos(0, d.btn.Size().Height))
 	popup.ShowAtPosition(pos)
 }

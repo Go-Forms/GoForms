@@ -21,7 +21,8 @@ type Application struct {
 
 	// main is the first driver window opened, which every platform treats
 	// differently from the ones after it. See isMainWindow.
-	main fyne.Window
+	main      fyne.Window
+	openForms []*Form
 }
 
 var current *Application
@@ -90,9 +91,12 @@ func (a *Application) fyne() fyne.App { return a.fyneApp }
 // closes.
 func Run(mainForm *Form) {
 	mainForm.window.SetMaster()
-	// raiseLoad rather than firing directly, so a form that was already
-	// shown once doesn't get a second Load here.
-	mainForm.raiseLoad()
+	releaseKeyboard := installBrowserKeyboard(mainForm)
+	defer releaseKeyboard()
+	// Load runs once and can close the form before the event loop starts.
+	if !mainForm.prepareShow() {
+		return
+	}
 	// The window is only on screen once the loop runs, so the main form's
 	// Shown comes from the app's started hook, which Run therefore takes.
 	if current != nil {

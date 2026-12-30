@@ -12,12 +12,11 @@ type CheckBox struct {
 // NewCheckBox mirrors `new CheckBox { Text = text }`.
 func NewCheckBox(text string) *CheckBox {
 	c := &CheckBox{}
-	w := widget.NewCheck(text, func(bool) {
+	w := &widget.Check{Text: text, OnChanged: func(bool) {
 		c.CheckedChanged.Fire(c, EventArgs{})
-	})
+	}}
 	c.w = w
-	size := w.MinSize()
-	c.initBase(w, size.Width, size.Height)
+	c.initInteractive(w, 0, 0)
 	return c
 }
 

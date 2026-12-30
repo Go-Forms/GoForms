@@ -100,6 +100,9 @@ type hostLayout struct {
 	onSize  func(fyne.Size)
 	lastLen int
 	last    fyne.Size
+	depth   int
+	dirty   bool
+	running bool
 }
 
 func newHostLayout(host arrangeHost, onSize func(fyne.Size)) *hostLayout {
@@ -132,12 +135,38 @@ func (l *hostLayout) MinSize([]fyne.CanvasObject) fyne.Size {
 }
 
 func (l *hostLayout) Layout(objs []fyne.CanvasObject, size fyne.Size) {
+	if l.depth > 0 || l.running {
+		if size != l.last || len(objs) != l.lastLen {
+			l.dirty = true
+		}
+		return
+	}
+	l.running = true
+	defer func() { l.running = false }()
+	for {
+		l.arrange(objs, size)
+		if !l.dirty || l.depth > 0 {
+			return
+		}
+		// A Resize handler may have changed the children or their dock
+		// settings. Finish the current pass before processing that request.
+		host, ok := l.host.(interface{ childSurface() *fyne.Container })
+		if !ok {
+			return
+		}
+		surface := host.childSurface()
+		objs, size = surface.Objects, surface.Size()
+	}
+}
+
+func (l *hostLayout) arrange(objs []fyne.CanvasObject, size fyne.Size) {
 	// Fyne calls Layout on every Refresh, not only on a real resize. Doing
 	// the work unconditionally would fire Resize as a side effect of
 	// unrelated repaints, so only react when something actually changed.
-	if size == l.last && len(objs) == l.lastLen {
+	if !l.dirty && size == l.last && len(objs) == l.lastLen {
 		return
 	}
+	l.dirty = false
 	sizeChanged := size != l.last
 	lenChanged := len(objs) != l.lastLen
 	l.last = size
@@ -184,27 +213,25 @@ func arrangeControls(controls []Control, client fyne.Size, pad Padding) {
 	right, bottom := client.Width-pad.Right, client.Height-pad.Bottom
 
 	var fill Control
-	var floating []Control
 
 	for _, c := range controls {
 		lc, ok := c.(layoutControl)
-		if !ok {
-			floating = append(floating, c)
+		if !ok || !c.Visible() {
 			continue
 		}
 		b := lc.Bounds()
 		switch lc.Dock() {
 		case DockTop:
-			lc.SetBounds(left, top, right-left, b.Height)
+			place(lc, left, top, max(0, right-left), b.Height)
 			top += b.Height
 		case DockBottom:
-			lc.SetBounds(left, bottom-b.Height, right-left, b.Height)
+			place(lc, left, bottom-b.Height, max(0, right-left), b.Height)
 			bottom -= b.Height
 		case DockLeft:
-			lc.SetBounds(left, top, b.Width, bottom-top)
+			place(lc, left, top, b.Width, max(0, bottom-top))
 			left += b.Width
 		case DockRight:
-			lc.SetBounds(right-b.Width, top, b.Width, bottom-top)
+			place(lc, right-b.Width, top, b.Width, max(0, bottom-top))
 			right -= b.Width
 		case DockFill:
 			// Applied last, once the others have taken their slabs. Only
@@ -213,23 +240,30 @@ func arrangeControls(controls []Control, client fyne.Size, pad Padding) {
 			if fill == nil {
 				fill = c
 			}
-		default:
-			floating = append(floating, c)
+
 		}
 	}
 
 	if fill != nil {
-		fill.SetBounds(left, top, max(0, right-left), max(0, bottom-top))
+		place(fill, left, top, max(0, right-left), max(0, bottom-top))
 	}
 
 	// The anchor frame is the client area that docking left behind.
 	frame := fyne.NewSize(max(0, right-left), max(0, bottom-top))
-	for _, c := range floating {
+	for _, c := range controls {
 		lc, ok := c.(layoutControl)
-		if !ok {
+		if !ok || !c.Visible() || lc.Dock() != DockNone {
 			continue
 		}
 		applyAnchor(lc, left, top, frame)
+	}
+}
+
+// Avoid entering expensive composite controls (notably DataGridView) on
+// every parent resize when their actual bounds did not change.
+func place(c Control, x, y, w, h float32) {
+	if c.Bounds() != (Rect{x, y, w, h}) {
+		c.SetBounds(x, y, w, h)
 	}
 }
 
@@ -296,6 +330,6 @@ func applyAnchor(c layoutControl, originX, originY float32, frame fyne.Size) {
 	}
 
 	base.suppress = true
-	c.SetBounds(originX+x, originY+y, max(1, w), max(1, h))
+	place(c, originX+x, originY+y, max(1, w), max(1, h))
 	base.suppress = false
 }

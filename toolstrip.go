@@ -47,7 +47,9 @@ func (ts *ToolStrip) Toolbar() *widget.Toolbar { return ts.w }
 // AddButton mirrors `toolStrip.Items.Add(new ToolStripButton(text))`;
 // onClick mirrors the button's Click event.
 func (ts *ToolStrip) AddButton(text string, onClick func()) {
-	ts.w.Append(&toolbarButtonItem{btn: widget.NewButton(text, onClick)})
+	button := widget.NewButton(text, onClick)
+	ts.ownWidgets(button)
+	ts.w.Append(&toolbarButtonItem{btn: button})
 	ts.resizeToFit()
 }
 

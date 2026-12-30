@@ -96,10 +96,8 @@ func (m *ContextMenu) show(pos fyne.Position, canvas fyne.Canvas) {
 // from a control object that is already on screen. It is a no-op for an
 // empty menu or an object not currently attached to a canvas.
 //
-// Every control routes right-clicks here through its interactionArea (see
-// interaction.go), which is what makes context menus work uniformly -
-// including on interactive controls, where the old approach of wrapping the
-// widget could never receive the event.
+// Used by interactionArea and composite widgets with their own
+// secondary-tap handling, such as gridTable.
 func (m *ContextMenu) showAt(near fyne.CanvasObject, pos fyne.Position) {
 	if m == nil || len(m.Items) == 0 {
 		return

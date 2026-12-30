@@ -1,7 +1,7 @@
 package goforms
 
 import (
-	"io"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/storage"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -21,8 +22,7 @@ const (
 	MessageBoxYesNo
 )
 
-// MessageBoxIcon mirrors System.Windows.Forms.MessageBoxIcon, mapped onto
-// the three dialog shapes Fyne actually provides.
+// MessageBoxIcon mirrors System.Windows.Forms.MessageBoxIcon.
 type MessageBoxIcon int
 
 const (
@@ -44,55 +44,41 @@ func ShowMessageBox(owner *Form, text, caption string, buttons MessageBoxButtons
 	if owner == nil {
 		return
 	}
-	win := owner.Window()
-
-	report := func(r DialogResult) {
+	d := dialog.NewCustom(caption, "OK", widget.NewLabel(text), owner.Window())
+	switch icon {
+	case MessageBoxError:
+		d.SetIcon(theme.ErrorIcon())
+	case MessageBoxWarning:
+		d.SetIcon(theme.WarningIcon())
+	case MessageBoxQuestion:
+		d.SetIcon(theme.QuestionIcon())
+	case MessageBoxInformation:
+		d.SetIcon(theme.InfoIcon())
+	}
+	result := DialogOK
+	if buttons == MessageBoxYesNo || buttons == MessageBoxOKCancel {
+		yes, no := "OK", dialogText("Cancel", "Отмена")
+		accepted := DialogOK
+		result = DialogCancel
+		if buttons == MessageBoxYesNo {
+			yes, no = dialogText("Yes", "Да"), dialogText("No", "Нет")
+			accepted, result = DialogYes, DialogNo
+		}
+		cancel := widget.NewButtonWithIcon(no, theme.CancelIcon(), d.Hide)
+		confirm := widget.NewButtonWithIcon(yes, theme.ConfirmIcon(), func() {
+			result = accepted
+			d.Hide()
+		})
+		confirm.Importance = widget.HighImportance
+		d.SetButtons([]fyne.CanvasObject{cancel, confirm})
+	}
+	d.SetOnClosed(func() {
 		if onResult != nil {
-			onResult(r)
+			onResult(result)
 		}
-	}
-
-	switch buttons {
-	case MessageBoxYesNo:
-		d := dialog.NewConfirm(caption, text, func(yes bool) {
-			if yes {
-				report(DialogYes)
-			} else {
-				report(DialogNo)
-			}
-		}, win)
-		d.SetConfirmText("Yes")
-		d.SetDismissText("No")
-		d.Show()
-	case MessageBoxOKCancel:
-		d := dialog.NewConfirm(caption, text, func(ok bool) {
-			if ok {
-				report(DialogOK)
-			} else {
-				report(DialogCancel)
-			}
-		}, win)
-		d.SetConfirmText("OK")
-		d.SetDismissText("Cancel")
-		d.Show()
-	default:
-		if icon == MessageBoxError {
-			dialog.ShowError(newTextError(text), win)
-			report(DialogOK)
-			return
-		}
-		d := dialog.NewInformation(caption, text, win)
-		d.SetOnClosed(func() { report(DialogOK) })
-		d.Show()
-	}
+	})
+	d.Show()
 }
-
-// textError turns a plain message into the error dialog.ShowError wants.
-type textError string
-
-func (e textError) Error() string { return string(e) }
-
-func newTextError(s string) error { return textError(s) }
 
 // ShowInputBox mirrors VB's InputBox / a small prompt dialog: asks for one
 // line of text and reports it, or reports cancellation with ok == false.
@@ -105,7 +91,7 @@ func ShowInputBox(owner *Form, caption, prompt string, onResult func(text string
 	// this shape.
 	entry := widget.NewEntry()
 	items := []*widget.FormItem{widget.NewFormItem(prompt, entry)}
-	dialog.NewForm(caption, "OK", "Cancel", items, func(ok bool) {
+	d := dialog.NewForm(caption, "OK", dialogText("Cancel", "Отмена"), items, func(ok bool) {
 		if onResult == nil {
 			return
 		}
@@ -114,7 +100,15 @@ func ShowInputBox(owner *Form, caption, prompt string, onResult func(text string
 		} else {
 			onResult("", false)
 		}
-	}, owner.Window()).Show()
+	}, owner.Window())
+	showEntryDialog(owner, d, entry)
+}
+
+// Both single-field prompts accept typing immediately, including Enter.
+func showEntryDialog(owner *Form, d *dialog.FormDialog, entry *widget.Entry) {
+	entry.OnSubmitted = func(string) { d.Submit() }
+	d.Show()
+	owner.Window().Canvas().Focus(entry)
 }
 
 // FileDialogFilter mirrors the "Images|*.png;*.jpg" halves of WinForms'
@@ -160,7 +154,7 @@ func (o *OpenFileDialog) Show(owner *Form, onResult func(path string, ok bool)) 
 	if owner == nil {
 		return
 	}
-	o.content, o.picked = nil, false
+	o.FileName, o.content, o.picked = "", nil, false
 
 	if browserFilePicker() {
 		browserOpenFile(o.Filter, func(name string, data []byte, ok bool) {
@@ -183,12 +177,13 @@ func (o *OpenFileDialog) Show(owner *Form, onResult func(path string, ok bool)) 
 			}
 			return
 		}
-		defer rc.Close()
 		o.FileName = rc.URI().Path()
+		_ = rc.Close()
 		if onResult != nil {
 			onResult(o.FileName, true)
 		}
 	}, owner.Window())
+	d.SetConfirmText(dialogText("Open", "Открыть"))
 	applyFileDialogOptions(d, o.Title, o.Filter, o.InitialDirectory)
 	d.Show()
 }
@@ -204,12 +199,7 @@ func (o *OpenFileDialog) ReadAll() ([]byte, error) {
 	if o.FileName == "" {
 		return nil, os.ErrNotExist
 	}
-	f, err := os.Open(o.FileName)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	return io.ReadAll(f)
+	return os.ReadFile(o.FileName)
 }
 
 // SaveFileDialog mirrors System.Windows.Forms.SaveFileDialog.
@@ -223,12 +213,15 @@ type SaveFileDialog struct {
 	// it holds the name the file will be downloaded as.
 	FileName string
 
-	// download records that WriteAll must hand the bytes to the browser
-	// rather than write them to disk, and toFile that the browser gave us a
-	// real file to write into rather than a download. See dialogs_web.go.
-	download bool
-	toFile   bool
+	// The browser may offer a download or a writable file. Keep the
+	// destination on the dialog that chose it, even across overlapping saves.
+	download         bool
+	writeBrowserFile browserFileWriter
 }
+
+// A browser handle is captured by the wasm implementation. It copies data
+// before returning and reports any eventual write or close error.
+type browserFileWriter func(data []byte, done func(error))
 
 // NewSaveFileDialog mirrors `new SaveFileDialog()`.
 func NewSaveFileDialog() *SaveFileDialog { return &SaveFileDialog{} }
@@ -238,16 +231,17 @@ func (s *SaveFileDialog) Show(owner *Form, onResult func(path string, ok bool)) 
 	if owner == nil {
 		return
 	}
-	s.download, s.toFile = false, false
+	s.FileName, s.download, s.writeBrowserFile = "", false, nil
 
 	if browserFilePicker() {
 		// A browser with the File System Access API can show a real save
 		// dialog and give the program the file to write into; one without
 		// it can only take a name and produce a download.
 		if browserSavePicker() {
-			browserAskSaveTarget(s.suggestedName(), s.Filter, func(name string, ok bool) {
+			browserAskSaveTarget(s.suggestedName(), s.Filter, func(name string, write browserFileWriter) {
+				ok := write != nil
 				if ok {
-					s.FileName, s.toFile = name, true
+					s.FileName, s.writeBrowserFile = name, write
 				} else {
 					s.FileName = ""
 				}
@@ -268,8 +262,15 @@ func (s *SaveFileDialog) Show(owner *Form, onResult func(path string, ok bool)) 
 			}
 			return
 		}
-		defer wc.Close()
-		s.FileName = wc.URI().Path()
+		path := wc.URI().Path()
+		// Release the picker handle before an onResult handler reopens it.
+		if err := wc.Close(); err != nil {
+			if onResult != nil {
+				onResult("", false)
+			}
+			return
+		}
+		s.FileName = path
 		if onResult != nil {
 			onResult(s.FileName, true)
 		}
@@ -277,6 +278,7 @@ func (s *SaveFileDialog) Show(owner *Form, onResult func(path string, ok bool)) 
 	if s.DefaultFileName != "" {
 		d.SetFileName(s.DefaultFileName)
 	}
+	d.SetConfirmText(dialogText("Save", "Сохранить"))
 	applyFileDialogOptions(d, s.Title, s.Filter, s.InitialDirectory)
 	d.Show()
 }
@@ -290,10 +292,10 @@ func (s *SaveFileDialog) askForName(owner *Form, onResult func(path string, ok b
 	entry.SetText(s.suggestedName())
 	title := s.Title
 	if title == "" {
-		title = "Save file"
+		title = dialogText("Save file", "Сохранить файл")
 	}
-	d := dialog.NewForm(title, "Save", "Cancel",
-		[]*widget.FormItem{widget.NewFormItem("File name", entry)},
+	d := dialog.NewForm(title, dialogText("Save", "Сохранить"), dialogText("Cancel", "Отмена"),
+		[]*widget.FormItem{widget.NewFormItem(dialogText("File name", "Имя файла"), entry)},
 		func(ok bool) {
 			if !ok {
 				if onResult != nil {
@@ -310,7 +312,7 @@ func (s *SaveFileDialog) askForName(owner *Form, onResult func(path string, ok b
 				onResult(s.FileName, true)
 			}
 		}, owner.Window())
-	d.Show()
+	showEntryDialog(owner, d, entry)
 }
 
 // suggestedName is what the name field starts at: what the caller asked for,
@@ -326,10 +328,12 @@ func (s *SaveFileDialog) suggestedName() string {
 }
 
 // WriteAll writes data to the chosen path, the usual follow-up to a
-// successful Show.
+// successful Show. A browser file write starts asynchronously. Use
+// WriteAllAsync to handle the result of the browser's write and close.
 func (s *SaveFileDialog) WriteAll(data []byte) error {
-	if s.toFile {
-		return browserWriteSaved(data)
+	if s.writeBrowserFile != nil {
+		s.writeBrowserFile(data, nil)
+		return nil
 	}
 	if s.download {
 		return browserSaveFile(s.FileName, data)
@@ -338,6 +342,28 @@ func (s *SaveFileDialog) WriteAll(data []byte) error {
 		return os.ErrNotExist
 	}
 	return os.WriteFile(s.FileName, data, 0o644)
+}
+
+// WriteAllAsync saves a snapshot of data and reports completion on the UI
+// goroutine. It is safe to reuse the buffer or the dialog after this call.
+// A browser download only confirms that the browser received the data.
+func (s *SaveFileDialog) WriteAllAsync(data []byte, onResult func(error)) {
+	done := func(err error) {
+		if onResult != nil {
+			fyne.Do(func() { onResult(err) })
+		}
+	}
+	if s.writeBrowserFile != nil {
+		s.writeBrowserFile(data, done)
+		return
+	}
+	if s.download {
+		// Browser downloads must start inside the user's original action.
+		done(s.WriteAll(data))
+		return
+	}
+	file, snapshot := *s, bytes.Clone(data)
+	go func() { done(file.WriteAll(snapshot)) }()
 }
 
 // FolderBrowserDialog mirrors System.Windows.Forms.FolderBrowserDialog.
@@ -357,6 +383,7 @@ func (f *FolderBrowserDialog) Show(owner *Form, onResult func(path string, ok bo
 	if owner == nil {
 		return
 	}
+	f.SelectedPath = ""
 	if browserFilePicker() {
 		// A page is given files, never folders. Reporting that at once is
 		// better than a picker that cannot answer.
@@ -377,26 +404,29 @@ func (f *FolderBrowserDialog) Show(owner *Form, onResult func(path string, ok bo
 			onResult(f.SelectedPath, true)
 		}
 	}, owner.Window())
-	if f.Title != "" {
-		d.SetConfirmText("Select")
-	}
-	setDialogStartDir(d, f.InitialDirectory)
+	d.SetConfirmText(dialogText("Select", "Выбрать"))
+	applyFileDialogOptions(d, f.Title, FileDialogFilter{}, f.InitialDirectory)
 	d.Show()
 }
 
 // fileDialogLike is the slice of *dialog.FileDialog the option helpers need,
 // so the same code serves the open, save and folder variants.
 type fileDialogLike interface {
+	SetTitleText(string)
+	SetDismissText(string)
 	SetFilter(storage.FileFilter)
 	SetLocation(fyne.ListableURI)
 }
 
 func applyFileDialogOptions(d fileDialogLike, title string, filter FileDialogFilter, dir string) {
+	if title != "" {
+		d.SetTitleText(title)
+	}
+	d.SetDismissText(dialogText("Cancel", "Отмена"))
 	if len(filter.Extensions) > 0 {
 		d.SetFilter(storage.NewExtensionFileFilter(filter.Extensions))
 	}
 	setDialogStartDir(d, dir)
-	_ = title // Fyne's file dialogs render their own caption.
 }
 
 // setDialogStartDir points the picker at a directory, ignoring one that

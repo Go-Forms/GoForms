@@ -11,16 +11,12 @@ import (
 // Timer mirrors System.Windows.Forms.Timer: fires Tick repeatedly on the UI
 // thread every Interval milliseconds while Enabled/running.
 type Timer struct {
-	Interval int // milliseconds, mirrors Timer.Interval
+	// Interval is sampled at Start. Use SetInterval to change a running timer.
+	Interval int
 	Tick     Event[EventArgs]
 
-	mu      sync.Mutex
-	running bool
-	stop    chan struct{}
-
-	// pending is set while a tick is queued for the UI goroutine but has not
-	// run yet. See Start for why dropping ticks matters.
-	pending atomic.Bool
+	mu   sync.Mutex
+	stop chan struct{}
 
 	// post hands a tick to the UI goroutine. It is a field so tests can
 	// stand in for the UI thread; nil means fyne.Do.
@@ -32,7 +28,8 @@ func NewTimer(intervalMs int) *Timer {
 	return &Timer{Interval: intervalMs}
 }
 
-// Start mirrors Timer.Start() / Timer.Enabled = true.
+// Start mirrors Timer.Start() / Timer.Enabled = true. Invalid intervals
+// (zero, negative or exceeding time.Duration) leave a stopped timer off.
 //
 // Ticks are *coalesced*: if the previous tick is still waiting to run on the
 // UI goroutine, this one is dropped rather than queued behind it. That
@@ -49,50 +46,91 @@ func NewTimer(intervalMs int) *Timer {
 func (t *Timer) Start() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.running {
+	t.startLocked()
+}
+
+func (t *Timer) startLocked() {
+	const maxMS = int64((1<<63 - 1) / time.Millisecond)
+	if t.stop != nil || t.Interval <= 0 || int64(t.Interval) > maxMS {
 		return
 	}
-	t.running = true
-	t.stop = make(chan struct{})
-	stop := t.stop
+	interval := time.Duration(t.Interval) * time.Millisecond
+	stop := make(chan struct{})
+	t.stop = stop
 	post := t.post
 	if post == nil {
 		post = fyne.Do
 	}
-	go func() {
-		ticker := time.NewTicker(time.Duration(t.Interval) * time.Millisecond)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-stop:
-				return
-			case <-ticker.C:
-				if !t.pending.CompareAndSwap(false, true) {
-					continue // the last tick hasn't run yet
-				}
-				post(func() {
-					defer t.pending.Store(false)
-					t.Tick.Fire(t, EventArgs{})
-				})
-			}
-		}
-	}()
+	go t.run(interval, stop, post)
 }
 
-// Stop mirrors Timer.Stop() / Timer.Enabled = false.
+func (t *Timer) run(interval time.Duration, stop <-chan struct{}, post func(func())) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	// Each Start has its own queue slot. An old callback cannot clear the
+	// slot for a new run, or fire after Stop followed by another Start.
+	var pending atomic.Bool
+	dispatch := func() {
+		defer pending.Store(false)
+		select {
+		case <-stop:
+			return
+		default:
+			t.Tick.Fire(t, EventArgs{})
+		}
+	}
+	for {
+		select {
+		case <-stop:
+			return
+		case <-ticker.C:
+			if pending.CompareAndSwap(false, true) {
+				post(dispatch)
+			}
+		}
+	}
+}
+
+// Stop cancels future ticks, including one queued but not yet dispatched.
+// It is safe to call from a Tick handler.
 func (t *Timer) Stop() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if !t.running {
+	if t.stop != nil {
+		close(t.stop)
+		t.stop = nil
+	}
+}
+
+// SetInterval sets the delay in milliseconds. A running timer restarts
+// with the new interval. An invalid interval stops it.
+func (t *Timer) SetInterval(ms int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.Interval == ms {
 		return
 	}
-	t.running = false
-	close(t.stop)
+	t.Interval = ms
+	if t.stop != nil {
+		close(t.stop)
+		t.stop = nil
+		t.startLocked()
+	}
+}
+
+// SetEnabled starts or stops the timer.
+func (t *Timer) SetEnabled(enabled bool) {
+	if enabled {
+		t.Start()
+	} else {
+		t.Stop()
+	}
 }
 
 // Enabled mirrors Timer.Enabled.
 func (t *Timer) Enabled() bool {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	return t.running
+	return t.stop != nil
 }

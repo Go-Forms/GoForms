@@ -53,8 +53,7 @@ func newLinkLabel(text string, u *url.URL) *LinkLabel {
 		l.LinkClicked.Fire(l, EventArgs{})
 	}
 	l.w = w
-	size := w.MinSize()
-	l.initBase(w, size.Width, size.Height)
+	l.initInteractive(w, 0, 0)
 	return l
 }
 

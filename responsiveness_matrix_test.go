@@ -247,6 +247,15 @@ func TestEveryControlRespondsToRealInput(t *testing.T) {
 			if act == nil {
 				act = tapAt
 			}
+			// A disabled control must ignore the same real gesture that
+			// activates it after re-enabling, including on nested widgets.
+			ctrl.SetEnabled(false)
+			act(w.Canvas(), pos)
+			if *hit {
+				t.Errorf("disabled control responded to input at %v", pos)
+				*hit = false
+			}
+			ctrl.SetEnabled(true)
 			act(w.Canvas(), pos)
 
 			if !*hit {

@@ -66,6 +66,9 @@ jobs:
             echo "go get $GITHUB_REPOSITORY@$GITHUB_REF_NAME"
             echo '```'
           } > notes.md
+          if [ -f "docs/releases/$GITHUB_REF_NAME.md" ]; then
+            cp "docs/releases/$GITHUB_REF_NAME.md" notes.md
+          fi
           # A release made by hand on GitHub already exists by now, and its
           # notes are the author's; leave it as it is.
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then

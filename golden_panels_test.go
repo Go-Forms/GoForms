@@ -1,9 +1,6 @@
 package goforms
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -12,7 +9,7 @@ import (
 // The designer draws a FlowLayoutPanel's and a TableLayoutPanel's children
 // where these panels will really put them: a control in a flow ignores its
 // own x/y, and a control in a table fills its cell. media/panelLayout.js in
-// GoFormsDesigner is the port of the two arrangeCustom methods; this writes
+// GoFormsDesigner is the port of the two arrangeCustom methods; this checks
 // the fixture that proves the port and the framework agree, the same way
 // TestGoldenDockLayout does for docking.
 
@@ -215,15 +212,5 @@ func TestGoldenPanelLayout(t *testing.T) {
 		}
 	}
 
-	data, err := json.MarshalIndent(cases, "", "  ")
-	if err != nil {
-		t.Fatal(err)
-	}
-	path := filepath.Join("..", "GoFormsDesigner", "test", "panels-golden.json")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	checkGolden(t, "panels", cases)
 }

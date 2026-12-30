@@ -24,6 +24,7 @@
       <a href="guide.html">Guide</a>
       <a href="datagridview.html" aria-current="page">DataGridView</a>
       <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Reference</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
     <div class="lang-switch">
@@ -201,10 +202,21 @@ g.<span class="f">Clear</span>()</pre>
 </figure>
 
 <p>
-  <code translate="no">SetCell</code> and <code translate="no">AddRow</code> are
-  the program speaking, so they raise no <code translate="no">CellValueChanged</code>
-  - that event is for what the user typed. They raise
-  <code translate="no">RowsChanged</code>, for anything that shows a count.
+      Programmatic cell edits skip <code translate="no">CellValueChanged</code>. A bound cell writes through to its model. Use <code translate="no">TrySetCell</code> to handle conversion errors. Changes to the row collection raise <code translate="no">RowsChanged</code>.
+    </p>
+    <h3>Bulk loading</h3>
+    <p>Pass an existing <code translate="no">[][]string</code> to <code translate="no">AddRows(rows...)</code>. Batch a full replacement as follows. On a bound grid, update the <code translate="no">BindingSource</code> instead.</p>
+    <figure class="code">
+      <figcaption translate="no">Go</figcaption>
+      <pre translate="no"><span class="k">func</span> <span class="f">replaceRows</span>(g *<span class="t">goforms.DataGridView</span>, rows [][]<span class="k">string</span>) {
+    g.<span class="f">BeginUpdate</span>()
+    <span class="k">defer</span> g.<span class="f">EndUpdate</span>()
+    g.<span class="f">Clear</span>()
+    g.<span class="f">AddRows</span>(rows...)
+}</pre>
+    </figure>
+    <p>
+      The last <code translate="no">EndUpdate</code> refreshes the grid and coalesces <code translate="no">RowsChanged</code> when the collection changed. Prefer fixed heights and <code translate="no">SizeFixed</code> or <code translate="no">SizeFill</code> for large sets. <a href="ru/reference.html#recipe/DataGridView_batch">10,000 rows example</a>.
 </p>
 </section>
 
@@ -325,7 +337,7 @@ g.<span class="f">EndEdit</span>()</pre>
   <thead><tr><th>Gesture</th><th>Does</th></tr></thead>
   <tbody>
     <tr><td>Click a cell</td><td>Selects it (and, bound, moves the source to its record).</td></tr>
-    <tr><td>Click the selected cell again</td><td>Opens its editor.</td></tr>
+            <tr><td>Click the selected cell again or press <kbd>F2</kbd></td><td>Opens the editor.</td></tr>
     <tr><td>Type on a selected cell</td><td>Opens the editor with what was typed in place of the text, as in WinForms.</td></tr>
     <tr><td><kbd>Enter</kbd> or <kbd>Escape</kbd></td><td>Closes the editor. The edit is already applied.</td></tr>
     <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>Delete</kbd>, <kbd>Backspace</kbd> in an editor</td><td>Edit its text - <kbd>Delete</kbd> deletes a character there, not the row.</td></tr>
@@ -390,10 +402,7 @@ g.SelectionChanged.<span class="f">Handle</span>(<span class="k">func</span>(sen
 </div>
 
 <p>
-  Plus every control's own: <code translate="no">Click</code>,
-  <code translate="no">KeyDown</code>, <code translate="no">MouseWheel</code>,
-  <code translate="no">GotFocus</code> and the rest. The designer wires any of
-  them with the right argument type.
+      Use <code translate="no">CellClick</code> and <code translate="no">SelectionChanged</code> for cells. The table surface also supports <code translate="no">KeyDown</code>, <code translate="no">KeyUp</code>, <code translate="no">KeyPress</code> and right-button <code translate="no">MouseUp</code>. An active editor has its own menu. See the <a href="ru/reference.html#recipe/DataGridView_contextMenu">context menu example</a>.
 </p>
 </section>
 
@@ -976,6 +985,7 @@ mf.bsCustomers.<span class="f">RemoveAt</span>(mf.bsCustomers.<span class="f">Po
       <a href="guide.html">Guide</a>
       <a href="datagridview.html">DataGridView</a>
       <a href="https://github.com/Go-Forms/GoForms/tree/main/docs">Reference</a>
+      <a href="ru/reference.html" hreflang="ru">API (RU)</a>
       <a href="https://github.com/Go-Forms">GitHub</a>
     </nav>
   </div>

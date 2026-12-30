@@ -12,6 +12,34 @@ bottom, and nothing overlaps:
 
 ![The same form, resized](images/layout-wide.png)
 
+## Building a form in one pass
+
+`form.AddControls(label, field, save)` attaches all three in order and runs
+layout once. Use a matched pair when adding controls in a loop or changing
+several docking rules together.
+
+```go
+func buildPanel(panel *goforms.Panel, fields []goforms.Control) {
+    panel.SuspendLayout()
+    defer panel.ResumeLayout()
+    for _, field := range fields {
+        panel.AddControl(field)
+    }
+}
+```
+
+Suspension is local to the container and can nest. `ResumeLayout(false)`
+allows you to request a later `PerformLayout()`. A layout pause does not
+batch changes inside a grid. Use `grid.BeginUpdate()` and `grid.EndUpdate()`
+there. As in [WinForms](https://learn.microsoft.com/en-us/dotnet/api/system.windows.forms.control.suspendlayout?view=windowsdesktop-9.0),
+match every suspension with a resume.
+
+Set `TabIndex` to reorder focus within a container. Equal indices keep their
+insertion order. The tab chain shares the canvas object order, so changing
+it can also affect the stacking of overlapping controls. `Controls()` and
+docking retain insertion order. After reparenting, a child belongs to just
+one container.
+
 ## The order things happen in
 
 When a parent is resized:

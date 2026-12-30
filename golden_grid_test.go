@@ -1,9 +1,6 @@
 package goforms
 
 import (
-	"encoding/json"
-	"os"
-	"path/filepath"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -53,7 +50,7 @@ var gridScrollBars = map[string]ScrollBars{
 	"ScrollBarsBoth":       ScrollBarsBoth,
 }
 
-// TestGoldenGridWidths writes the fixture the designer's JavaScript port is
+// TestGoldenGridWidths checks the fixture the designer's JavaScript port is
 // tested against, so the two implementations of the column-fitting policy
 // cannot drift apart unnoticed.
 //
@@ -152,9 +149,7 @@ func TestGoldenGridWidths(t *testing.T) {
 		}
 		g.rowHeight = c.RowHeight
 		g.rowMode = gridModes[c.RowsMode]
-		for _, row := range c.Rows {
-			g.rows = append(g.rows, row)
-		}
+		g.rows = append(g.rows, c.Rows...)
 		g.SetBounds(0, 0, c.Width, 200)
 
 		c.Widths = g.computeWidths()
@@ -184,17 +179,7 @@ func TestGoldenGridWidths(t *testing.T) {
 		Cases:     cases,
 	}
 
-	path := filepath.Join("..", "GoFormsDesigner", "test", "grid-golden.json")
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatalf("create fixture dir: %v", err)
-	}
-	data, err := json.MarshalIndent(out, "", "  ")
-	if err != nil {
-		t.Fatalf("marshal: %v", err)
-	}
-	if err := os.WriteFile(path, append(data, '\n'), 0o644); err != nil {
-		t.Fatalf("write fixture: %v", err)
-	}
+	checkGolden(t, "grid", out)
 
 	// Sanity: the metrics the JS port hardcodes must still hold, or every
 	// case would be compared against the wrong constants.

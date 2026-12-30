@@ -32,15 +32,22 @@ const (
 // layout: field declarations and a single setupComponents method that calls
 // NewForm/NewButton/... and wires bounds + event handlers.
 type Form struct {
-	app      *Application
-	window   fyne.Window
-	body     *fyne.Container
-	bg       *canvas.Rectangle
-	controls []Control
-	result   DialogResult
-	padding  Padding
-	loaded   bool
-	shown    bool
+	app    *Application
+	window fyne.Window
+	body   *fyne.Container
+	bg     *canvas.Rectangle
+	childControls
+	result                     DialogResult
+	padding                    Padding
+	loaded                     bool
+	shown                      bool
+	hidden                     bool
+	closing, closed            bool
+	modal                      bool
+	blockedBy                  *Form
+	blocker                    *modalShade
+	keyPreview                 bool
+	acceptButton, cancelButton *Button
 
 	// design is the client size the form was built for - the one its
 	// anchors are measured against, and the one a window too small for it
@@ -57,11 +64,15 @@ type Form struct {
 	Load Event[EventArgs]
 	// Shown mirrors Form.Shown: raised once, after Load, the first time the
 	// form is put on screen.
-	Shown   Event[EventArgs]
-	Closing Event[*CancelEventArgs] // *CancelEventArgs: Cancel must be visible back to the caller, unlike other events
-	Closed  Event[EventArgs]
-	Resize  Event[EventArgs]
-	KeyDown Event[KeyEventArgs]
+	Shown    Event[EventArgs]
+	Closing  Event[*CancelEventArgs] // *CancelEventArgs: Cancel must be visible back to the caller, unlike other events
+	Closed   Event[EventArgs]
+	Resize   Event[EventArgs]
+	KeyDown  Event[KeyEventArgs]
+	KeyPress Event[KeyPressEventArgs]
+	// Preview events use pointers so Handled is visible before dispatch.
+	PreviewKeyDown  Event[*KeyEventArgs]
+	PreviewKeyPress Event[*KeyPressEventArgs]
 }
 
 // NewForm creates a top level form, mirroring `new Form { Text = title,
@@ -82,12 +93,13 @@ func NewForm(title string, width, height float32) *Form {
 	// A custom layout is the only hook Fyne offers for "the window changed
 	// size" - fyne.Window has no resize callback - so it is what drives
 	// docking, anchoring and the Form's own Resize event.
-	body := container.New(newHostLayout(f, func(size fyne.Size) {
+	body := container.NewWithoutLayout()
+	f.initChildren(f, body, func(size fyne.Size) {
 		if f.bg != nil {
 			f.bg.Resize(size)
 		}
 		f.Resize.Fire(f, EventArgs{})
-	}))
+	})
 	f.body = body
 
 	// A phone screen or a browser tab is whatever size it is, not the one
@@ -108,14 +120,26 @@ func NewForm(title string, width, height float32) *Form {
 	// SetOnClosed, which Close() *does* always trigger - this is what makes
 	// Closing cancelable and Closed reliable regardless of how the form closed.
 	w.SetOnClosed(func() {
+		if f.closed {
+			return
+		}
+		f.closing = false
+		f.closed = true
+		f.app.hideForm(f)
 		f.Closed.Fire(f, EventArgs{})
 	})
 	w.SetCloseIntercept(func() {
+		if f.blockedBy != nil {
+			f.activateDialog()
+			return
+		}
+		if f.modal {
+			f.requestClose(DialogCancel)
+			return
+		}
 		f.requestClose(f.result)
 	})
-	f.setTypedKey(func(e *fyne.KeyEvent) {
-		f.KeyDown.Fire(f, KeyEventArgs{KeyCode: string(e.Name)})
-	})
+	f.installKeyboard()
 
 	return f
 }
@@ -170,22 +194,6 @@ func (f *Form) menuInset() float32 {
 	return widget.NewButtonWithIcon("", theme.MenuIcon(), nil).MinSize().Height
 }
 
-// setTypedKey routes the form's key handler to the right place. A hosted
-// form shares its canvas with every other, so the handler goes through the
-// host's router rather than replacing the root form's.
-func (f *Form) setTypedKey(fn func(*fyne.KeyEvent)) {
-	if iw, ok := f.window.(*innerWindow); ok {
-		iw.onTypedKey = fn
-		return
-	}
-	if f.app.isRoot(f.window) {
-		f.app.host.rootTypedKey = fn
-		f.app.host.installKeyRouting()
-		return
-	}
-	f.window.Canvas().SetOnTypedKey(fn)
-}
-
 // designSize makes the Form a designHost: the size its layout is measured
 // against on every platform, whatever size the window actually opens at.
 func (f *Form) designSize() fyne.Size { return f.design }
@@ -220,33 +228,6 @@ func (f *Form) SetAutoScroll(on bool) {
 // menu, clipboard, ...) that GoForms doesn't wrap directly yet.
 func (f *Form) Window() fyne.Window { return f.window }
 
-// AddControl places a control on the form, mirroring
-// `this.Controls.Add(control)`.
-func (f *Form) AddControl(c Control) {
-	f.controls = append(f.controls, c)
-	// Tell the control what to report as `sender`, so handlers can cast it
-	// to the concrete type the way WinForms code does.
-	if sa, ok := c.(selfAware); ok {
-		sa.setSelf(c)
-	}
-	f.body.Add(c.Object())
-}
-
-// RemoveControl mirrors `this.Controls.Remove(control)`.
-func (f *Form) RemoveControl(c Control) {
-	for i, existing := range f.controls {
-		if existing == c {
-			f.controls = append(f.controls[:i], f.controls[i+1:]...)
-			break
-		}
-	}
-	f.body.Remove(c.Object())
-}
-
-// arrangeControls and clientPadding make the Form an arrangeHost, so its
-// children get the same docking/anchoring pass as a container's.
-func (f *Form) arrangeControls() []Control { return f.controls }
-
 func (f *Form) clientPadding() Padding { return f.padding }
 
 // Padding mirrors Form.Padding: an inset applied to the client area before
@@ -255,15 +236,10 @@ func (f *Form) Padding() Padding { return f.padding }
 
 // SetPadding mirrors Form.Padding = value.
 func (f *Form) SetPadding(p Padding) {
-	f.padding = p
-	f.body.Refresh()
-}
-
-// Controls mirrors Form.Controls (read-only snapshot).
-func (f *Form) Controls() []Control {
-	out := make([]Control, len(f.controls))
-	copy(out, f.controls)
-	return out
+	if f.padding != p {
+		f.padding = p
+		f.PerformLayout()
+	}
 }
 
 // Text mirrors Form.Text (the title bar caption).
@@ -297,6 +273,9 @@ func (f *Form) SetClientSize(w, h float32) {
 // background behind all controls (by default the form has none, and simply
 // shows the active theme's background - see NewForm).
 func (f *Form) SetBackColor(c color.Color) {
+	if c == nil {
+		c = color.Transparent
+	}
 	if f.bg == nil {
 		f.bg = canvas.NewRectangle(c)
 		f.bg.Resize(f.ClientSize())
@@ -339,7 +318,9 @@ func (f *Form) SetMainMenu(m *MenuStrip) {
 
 // Show mirrors Form.Show(): displays the form non-modally.
 func (f *Form) Show() {
-	f.raiseLoad()
+	if !f.prepareShow() {
+		return
+	}
 	f.window.Show()
 	f.raiseShown()
 }
@@ -347,11 +328,23 @@ func (f *Form) Show() {
 // raiseShown fires Shown the first time the form is on screen, as WinForms
 // does - once, however often it is hidden and shown again.
 func (f *Form) raiseShown() {
-	if f.shown {
+	if f.shown || f.closing || f.closed {
 		return
 	}
 	f.shown = true
 	f.Shown.Fire(f, EventArgs{})
+}
+
+// Load may reject the initial state by closing the form. Never reopen the
+// native window or raise Shown after that, including for the main form.
+func (f *Form) prepareShow() bool {
+	if f.closed || f.closing {
+		return false
+	}
+	f.hidden = false
+	f.app.showForm(f)
+	f.raiseLoad()
+	return !f.closed && !f.closing && !f.hidden
 }
 
 // raiseLoad fires Load the first time a form is displayed, mirroring
@@ -369,7 +362,11 @@ func (f *Form) raiseLoad() {
 }
 
 // Hide mirrors Form.Hide().
-func (f *Form) Hide() { f.window.Hide() }
+func (f *Form) Hide() {
+	f.hidden = true
+	f.window.Hide()
+	f.app.hideForm(f)
+}
 
 // Close mirrors Form.Close().
 func (f *Form) Close() { f.requestClose(DialogNone) }
@@ -393,54 +390,72 @@ func (f *Form) DialogResult() DialogResult { return f.result }
 // fires. See the SetOnClosed/SetCloseIntercept wiring in NewForm for why this
 // indirection is necessary.
 func (f *Form) requestClose(r DialogResult) {
+	// A Closing handler may itself call Close. The outer request owns the
+	// result until it is vetoed or the driver confirms the close.
+	if f.closing || f.closed {
+		return
+	}
+	f.closing = true
 	args := &CancelEventArgs{}
 	f.Closing.Fire(f, args)
 	if args.Cancel {
+		f.closing = false
 		return
 	}
 	f.result = r
 	f.window.Close()
 }
 
-// ShowDialog mirrors Form.ShowDialog(): blocks the calling goroutine until
-// the form closes and returns its DialogResult.
+// ShowDialogAsync opens the form and calls done once on the UI goroutine,
+// after a successful close. It is safe to call directly from a Click
+// handler. Other open GoForms forms ignore input until the dialog closes
+// or hides. Use Show for independent windows. The title-bar close button
+// on a dialog returns DialogCancel, subject to the Closing event.
 //
-// In the browser the form opens as a frame over the main one, and the main
-// one is blocked until it closes, as a WinForms modal dialog blocks its
-// owner. On the desktop each form is its own window and the owner stays
-// live, which is the most Fyne allows.
-//
-// IMPORTANT: unlike WinForms, the GoForms event loop is single-threaded via
-// fyne. Never call ShowDialog directly from inside a control event handler
-// (Click, TextChanged, ...) - that handler already runs on the UI goroutine,
-// and blocking it would freeze the whole application, including the dialog
-// you are trying to show. Instead call it from a goroutine you started
-// yourself, e.g.:
-//
-//	button.Click.Handle(func(sender any, e EventArgs) {
-//	    go func() {
-//	        result := dlg.ShowDialog()
-//	        fyne.Do(func() { handleResult(result) })
-//	    }()
+//	dialog.ShowDialogAsync(func(result goforms.DialogResult) {
+//	    if result == goforms.DialogOK { refreshCustomers() }
 //	})
-func (f *Form) ShowDialog() DialogResult {
+func (f *Form) ShowDialogAsync(done func(DialogResult)) {
+	if f.closed {
+		if done != nil {
+			done(f.result)
+		}
+		return
+	}
+	f.modal = true
 	if iw, ok := f.window.(*innerWindow); ok {
 		iw.modal = true
 	}
-	done := make(chan struct{})
-	var once bool
-	f.Closed.Handle(func(sender any, e EventArgs) {
-		if !once {
-			once = true
-			close(done)
-		}
-	})
+	if done != nil {
+		var stop func()
+		stop = f.Closed.Subscribe(func(any, EventArgs) {
+			stop()
+			done(f.result)
+		})
+	}
+	f.window.CenterOnScreen()
+	f.Show()
+}
+
+// ShowDialog waits for a dialog result. Call it only from a worker
+// goroutine while the UI loop is running. Use ShowDialogAsync from an
+// event handler to avoid blocking the UI.
+func (f *Form) ShowDialog() DialogResult {
+	result := make(chan DialogResult, 1)
 	fyne.Do(func() {
-		f.raiseLoad()
-		f.window.CenterOnScreen()
-		f.window.Show()
-		f.raiseShown()
+		f.ShowDialogAsync(func(r DialogResult) { result <- r })
 	})
-	<-done
-	return f.result
+	return <-result
+}
+
+// BeginInvoke schedules fn on the UI goroutine. Work queued for a form
+// that has already closed is discarded. Use this after background I/O.
+func (f *Form) BeginInvoke(fn func()) {
+	if fn != nil {
+		fyne.Do(func() {
+			if !f.closed {
+				fn()
+			}
+		})
+	}
 }

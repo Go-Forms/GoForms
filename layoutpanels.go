@@ -2,6 +2,7 @@ package goforms
 
 import (
 	"image/color"
+	"slices"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -23,10 +24,8 @@ const (
 // room, each keeping the size it was given.
 type FlowLayoutPanel struct {
 	ControlBase
-	children []Control
-
-	bg    *canvas.Rectangle
-	inner *fyne.Container
+	childControls
+	bg *canvas.Rectangle
 
 	direction FlowDirection
 	wrap      bool
@@ -40,61 +39,46 @@ func NewFlowLayoutPanel(w, h float32) *FlowLayoutPanel {
 	inner := container.NewWithoutLayout(bg)
 	inner.Resize(fyne.NewSize(w, h))
 
-	f := &FlowLayoutPanel{bg: bg, inner: inner, wrap: true, spacing: 6}
+	f := &FlowLayoutPanel{bg: bg, wrap: true, spacing: 6}
 	f.initBaseInContainer(inner, inner, w, h)
-	inner.Layout = newHostLayout(f, nil)
+	f.initChildren(f, inner, nil)
 	f.initStyleTarget(f)
 	return f
 }
 
-// AddControl mirrors `flowPanel.Controls.Add(control)`. Position is decided
-// by the flow, so a child's X/Y are ignored; its size is respected.
-func (f *FlowLayoutPanel) AddControl(c Control) {
-	f.children = append(f.children, c)
-	if sa, ok := c.(selfAware); ok {
-		sa.setSelf(c)
-	}
-	f.inner.Add(c.Object())
-}
+// FlowDirection returns the direction used to place the next child.
+func (f *FlowLayoutPanel) FlowDirection() FlowDirection { return f.direction }
 
-// RemoveControl mirrors `flowPanel.Controls.Remove(control)`.
-func (f *FlowLayoutPanel) RemoveControl(c Control) {
-	for i, existing := range f.children {
-		if existing == c {
-			f.children = append(f.children[:i], f.children[i+1:]...)
-			break
-		}
-	}
-	f.inner.Remove(c.Object())
-}
+// WrapContents reports whether children wrap to another row or column.
+func (f *FlowLayoutPanel) WrapContents() bool { return f.wrap }
 
-// Controls mirrors FlowLayoutPanel.Controls (read-only snapshot).
-func (f *FlowLayoutPanel) Controls() []Control {
-	out := make([]Control, len(f.children))
-	copy(out, f.children)
-	return out
-}
+// Spacing returns the gap between adjacent children in logical units.
+func (f *FlowLayoutPanel) Spacing() float32 { return f.spacing }
 
 // SetFlowDirection mirrors FlowLayoutPanel.FlowDirection.
 func (f *FlowLayoutPanel) SetFlowDirection(d FlowDirection) {
-	f.direction = d
-	f.inner.Refresh()
+	if f.direction != d {
+		f.direction = d
+		f.PerformLayout()
+	}
 }
 
 // SetWrapContents mirrors FlowLayoutPanel.WrapContents.
 func (f *FlowLayoutPanel) SetWrapContents(v bool) {
-	f.wrap = v
-	f.inner.Refresh()
+	if f.wrap != v {
+		f.wrap = v
+		f.PerformLayout()
+	}
 }
 
 // SetSpacing has no single WinForms twin (it stands in for per-child
 // Margin), setting the gap between neighbours.
 func (f *FlowLayoutPanel) SetSpacing(px float32) {
-	f.spacing = px
-	f.inner.Refresh()
+	if f.spacing != px {
+		f.spacing = px
+		f.PerformLayout()
+	}
 }
-
-func (f *FlowLayoutPanel) arrangeControls() []Control { return f.children }
 
 // arrangeCustom implements customArranger: the flow itself.
 func (f *FlowLayoutPanel) arrangeCustom(client fyne.Size) {
@@ -108,6 +92,9 @@ func (f *FlowLayoutPanel) arrangeCustom(client fyne.Size) {
 	horizontal := f.direction == FlowLeftToRight || f.direction == FlowRightToLeft
 
 	for _, c := range f.children {
+		if !c.Visible() {
+			continue
+		}
 		b := c.Bounds()
 
 		if horizontal {
@@ -120,7 +107,7 @@ func (f *FlowLayoutPanel) arrangeCustom(client fyne.Size) {
 			if f.direction == FlowRightToLeft {
 				px = limitX - (x - startX) - b.Width
 			}
-			c.SetBounds(px, y, b.Width, b.Height)
+			place(c, px, y, b.Width, b.Height)
 			x += b.Width + f.spacing
 			lineExtent = max(lineExtent, b.Height)
 		} else {
@@ -133,7 +120,7 @@ func (f *FlowLayoutPanel) arrangeCustom(client fyne.Size) {
 			if f.direction == FlowBottomUp {
 				py = limitY - (y - startY) - b.Height
 			}
-			c.SetBounds(x, py, b.Width, b.Height)
+			place(c, x, py, b.Width, b.Height)
 			y += b.Height + f.spacing
 			lineExtent = max(lineExtent, b.Width)
 		}
@@ -208,17 +195,16 @@ type tableCellRef struct {
 // cell.
 type TableLayoutPanel struct {
 	ControlBase
-	bg    *canvas.Rectangle
-	inner *fyne.Container
+	childControls
+	bg *canvas.Rectangle
 
 	cols []TrackStyle
 	rows []TrackStyle
 	// cells is indexed in add order; a child with no explicit cell is
 	// appended left-to-right, top-to-bottom like WinForms does.
 	cells    []tableCellRef
-	children []Control
-	nextCol  int
-	nextRow  int
+	next     int
+	occupied map[int]int
 }
 
 // NewTableLayoutPanel mirrors `new TableLayoutPanel { ColumnCount = ..., RowCount = ... }`
@@ -229,7 +215,7 @@ func NewTableLayoutPanel(w, h float32, columns, rows int) *TableLayoutPanel {
 	inner := container.NewWithoutLayout(bg)
 	inner.Resize(fyne.NewSize(w, h))
 
-	t := &TableLayoutPanel{bg: bg, inner: inner}
+	t := &TableLayoutPanel{bg: bg}
 	for i := 0; i < max(1, columns); i++ {
 		t.cols = append(t.cols, AutoSize())
 	}
@@ -238,24 +224,24 @@ func NewTableLayoutPanel(w, h float32, columns, rows int) *TableLayoutPanel {
 	}
 
 	t.initBaseInContainer(inner, inner, w, h)
-	inner.Layout = newHostLayout(t, nil)
+	t.initChildren(t, inner, nil)
 	t.initStyleTarget(t)
 	return t
 }
 
 // SetColumnStyle mirrors ColumnStyles[i].
 func (t *TableLayoutPanel) SetColumnStyle(i int, s TrackStyle) {
-	if i >= 0 && i < len(t.cols) {
+	if i >= 0 && i < len(t.cols) && t.cols[i] != s {
 		t.cols[i] = s
-		t.inner.Refresh()
+		t.PerformLayout()
 	}
 }
 
 // SetRowStyle mirrors RowStyles[i].
 func (t *TableLayoutPanel) SetRowStyle(i int, s TrackStyle) {
-	if i >= 0 && i < len(t.rows) {
+	if i >= 0 && i < len(t.rows) && t.rows[i] != s {
 		t.rows[i] = s
-		t.inner.Refresh()
+		t.PerformLayout()
 	}
 }
 
@@ -268,7 +254,10 @@ func (t *TableLayoutPanel) RowCount() int { return len(t.rows) }
 // AddControl mirrors `table.Controls.Add(control)`: the child goes in the
 // next free cell, reading order.
 func (t *TableLayoutPanel) AddControl(c Control) {
-	t.AddControlAt(c, t.nextCol, t.nextRow)
+	for t.occupied[t.next] > 0 {
+		t.next++
+	}
+	t.AddControlAt(c, t.next%len(t.cols), t.next/len(t.cols))
 }
 
 // AddControlAt mirrors `table.Controls.Add(control, column, row)`.
@@ -278,21 +267,38 @@ func (t *TableLayoutPanel) AddControlAt(c Control, column, row int) {
 
 // AddControlSpanning mirrors Add plus SetColumnSpan/SetRowSpan.
 func (t *TableLayoutPanel) AddControlSpanning(c Control, column, row, colSpan, rowSpan int) {
-	t.children = append(t.children, c)
-	t.cells = append(t.cells, tableCellRef{
+	if !t.adopt(c) {
+		return
+	}
+	cell := tableCellRef{
 		control: c, row: row, col: column,
 		rowSpan: max(1, rowSpan), colSpan: max(1, colSpan),
-	})
-	if sa, ok := c.(selfAware); ok {
-		sa.setSelf(c)
 	}
-	t.inner.Add(c.Object())
+	t.cells = append(t.cells, cell)
+	t.markCells(cell, 1)
+	// Preserve the designer's insertion cursor after an explicit placement.
+	t.next = max(0, row)*len(t.cols) + min(len(t.cols), max(0, column)+cell.colSpan)
+	t.addObject(c)
+}
 
-	t.nextCol = column + max(1, colSpan)
-	t.nextRow = row
-	if t.nextCol >= len(t.cols) {
-		t.nextCol = 0
-		t.nextRow++
+// Automatic placement skips every cell covered by an explicit span.
+// Counts allow explicitly overlapping controls to be removed independently.
+func (t *TableLayoutPanel) markCells(cell tableCellRef, delta int) {
+	if cell.col < 0 || cell.row < 0 || cell.col >= len(t.cols) || cell.row >= len(t.rows) {
+		return
+	}
+	if t.occupied == nil {
+		t.occupied = make(map[int]int)
+	}
+	for r := cell.row; r < cell.row+min(cell.rowSpan, len(t.rows)-cell.row); r++ {
+		for c := cell.col; c < cell.col+min(cell.colSpan, len(t.cols)-cell.col); c++ {
+			index := r*len(t.cols) + c
+			t.occupied[index] += delta
+			if t.occupied[index] == 0 {
+				delete(t.occupied, index)
+				t.next = min(t.next, index)
+			}
+		}
 	}
 }
 
@@ -300,27 +306,13 @@ func (t *TableLayoutPanel) AddControlSpanning(c Control, column, row, colSpan, r
 func (t *TableLayoutPanel) RemoveControl(c Control) {
 	for i, cell := range t.cells {
 		if cell.control == c {
-			t.cells = append(t.cells[:i], t.cells[i+1:]...)
+			t.markCells(cell, -1)
+			t.cells = slices.Delete(t.cells, i, i+1)
 			break
 		}
 	}
-	for i, existing := range t.children {
-		if existing == c {
-			t.children = append(t.children[:i], t.children[i+1:]...)
-			break
-		}
-	}
-	t.inner.Remove(c.Object())
+	t.childControls.RemoveControl(c)
 }
-
-// Controls mirrors TableLayoutPanel.Controls (read-only snapshot).
-func (t *TableLayoutPanel) Controls() []Control {
-	out := make([]Control, len(t.children))
-	copy(out, t.children)
-	return out
-}
-
-func (t *TableLayoutPanel) arrangeControls() []Control { return t.children }
 
 // arrangeCustom implements customArranger: size the tracks, then place each
 // child in its cell.
@@ -347,7 +339,7 @@ func (t *TableLayoutPanel) arrangeCustom(client fyne.Size) {
 		for i := cell.row; i < cell.row+cell.rowSpan && i < len(rowSizes); i++ {
 			h += rowSizes[i]
 		}
-		cell.control.SetBounds(x, y, max(1, w), max(1, h))
+		place(cell.control, x, y, max(1, w), max(1, h))
 	}
 }
 
@@ -457,7 +449,10 @@ func NewSplitContainer(w, h float32, vertical bool) *SplitContainer {
 	split.Resize(fyne.NewSize(w, h))
 
 	s := &SplitContainer{split: split, panel1: p1, panel2: p2}
-	s.initBaseComposite(split, w, h)
+	s.initGuarded(split, nil, w, h)
+	s.ownPart(p1, nil)
+	s.ownPart(p2, nil)
+	syncSplitPanels(p1, p2)
 	return s
 }
 
@@ -470,10 +465,10 @@ func (s *SplitContainer) Panel2() *Panel { return s.panel2 }
 // SetSplitterDistance mirrors SplitContainer.SplitterDistance as a fraction
 // from 0 to 1, which is what Fyne's Split takes.
 func (s *SplitContainer) SetSplitterDistance(ratio float64) {
-	s.split.SetOffset(ratio)
+	setSplitOffset(s.split, ratio)
 	// Moving the splitter resizes both halves, so their bounds - and their
 	// children's layout - have to follow.
-	s.syncPanels()
+	syncSplitPanels(s.panel1, s.panel2)
 }
 
 // SplitterDistance reports the current split ratio.
@@ -483,25 +478,7 @@ func (s *SplitContainer) SplitterDistance() float64 { return s.split.Offset }
 func (s *SplitContainer) SetBounds(x, y, w, h float32) {
 	s.ControlBase.SetBounds(x, y, w, h)
 	s.split.Resize(fyne.NewSize(w, h))
-	s.syncPanels()
-}
-
-// syncPanels copies what Fyne's Split decided for each half back into its
-// GoForms bounds, so the half's own children are laid out against the right
-// frame.
-//
-// The position matters as much as the size. Writing back only the size left
-// each half's stored X at 0 - nothing had ever recorded where the split
-// actually put them - and ControlBase.SetBounds moves an object to its
-// stored position. So every resize slid Panel2 out from behind the splitter
-// and stacked it on top of Panel1: the form looked right until the moment it
-// was resized, then the right-hand half vanished under the left one.
-func (s *SplitContainer) syncPanels() {
-	for _, p := range []*Panel{s.panel1, s.panel2} {
-		o := p.Object()
-		pos, size := o.Position(), o.Size()
-		p.SetBounds(pos.X, pos.Y, size.Width, size.Height)
-	}
+	syncSplitPanels(s.panel1, s.panel2)
 }
 
 func (s *SplitContainer) SetSize(w, h float32) {
