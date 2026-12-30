@@ -321,11 +321,17 @@ go run ./work/task1</pre>
 
 <section id="offline" data-group="Начало работы">
 <h2>Работа без интернета</h2>
-<p>Пока есть сеть, откройте проект с <code>go.mod</code>, установите зависимости и проверьте сборку на том же компьютере, где будете работать. Для переноса исходников вместе с зависимостями соберите папку <code>vendor</code>.</p>
-<figure class="code"><figcaption>В папке проекта</figcaption><pre translate="no">go mod tidy
-go mod vendor
-go build -mod=vendor .</pre></figure>
-<p>Проверьте запуск без сети командой <code>go run -mod=vendor .</code>. Для работы с конструктором на этом же компьютере выполните команду подготовки зависимостей до отключения сети. Флаг <code>-tags ci</code> оставьте для тестов без дисплея.</p><p>Чтобы читать документацию локально, скопируйте всю папку <code>site</code> из исходников и откройте <code>site/ru/reference.html</code>. Можно также собрать один HTML-файл в корневой папке GoForms.</p>
+<p>Откройте в VS Code папку с <code>go.mod</code>. Если рядом есть <code>vendor/modules.txt</code> и проект уже собирается без сети, пропустите подготовку.</p>
+<p>Чтобы взять зависимости с собой, пока есть интернет, выполните команды ниже. Команда <code>go mod vendor</code> пересоздаёт папку <code>vendor</code>. Храните свой код за её пределами.</p>
+<figure class="code"><figcaption>Подготовка в папке проекта</figcaption><pre translate="no">go mod tidy
+go mod vendor</pre></figure>
+<p>Если работаете без <code>vendor</code>, до отключения сети вызовите в VS Code «GoForms: Подготовить зависимости проекта». Затем включите <code>goforms.build.offline</code> и проверьте сборку на рабочем компьютере. Для тестов без дисплея подходит <code>-tags ci</code>. Для запуска окна уберите этот флаг.</p>
+<h3 id="offline-build">Как быстрее проверить форму</h3>
+<p>Для работы в одной папке нажмите «Запуск» или выполните <code>go run .</code>. Первая сборка для Windows может занять несколько минут. Если правила разрешают, заранее соберите проект в рабочей папке. Для быстрой проверки формы без компилятора C выберите в VS Code «GoForms: Запустить в браузере (WebAssembly)». Для этого нужен браузер с WebGL. Перед сдачей проверьте программу на целевой платформе.</p>
+<p>Если вы копируете проекты вместе с <code>vendor</code> на одном компьютере, используйте <code>-trimpath</code> с первой сборки. Тогда Go может повторно использовать часть кеша после смены папки. Применяйте этот флаг и в исходной папке, и в копиях. В конструкторе 0.14 кнопка «Запуск» собирает программу с обычными настройками.</p>
+<figure class="code"><figcaption>В терминале каждой копии проекта</figcaption><pre translate="no">go build -mod=vendor -trimpath .</pre></figure>
+<h3 id="offline-help">Справка без сети</h3>
+<p>Чтобы читать документацию локально, скопируйте всю папку <code>site</code> из исходников и откройте <code>site/ru/reference.html</code>. Можно также собрать один HTML-файл в корневой папке GoForms.</p>
 <figure class="code"><figcaption>В папке GoForms</figcaption><pre translate="no">go run ./internal/cmd/gendocs -lang ru -bundle GoForms-ru.html</pre></figure>
 </section>
 

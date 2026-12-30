@@ -118,11 +118,11 @@ test('one search box for chapters, programs, events and WinForms names in both l
     assert.doesNotMatch([type.about.title,type.about.use,...(type.members||[]).map(m => m.desc)].join(' '), /\p{Script=Cyrillic}/u);
   }
   for (const [data, file, queries] of [
-    [api, 'ru/reference.html', {'как открыть вторую форму':'modal', 'горячие клавиши':'designer-commands', 'работа без интернета':'offline', 'таблица':'DataGridView', 'CSV':'participants'}],
-    [english, 'reference.html', {'open a second form':'modal', 'keyboard shortcuts':'designer-commands', 'quick start':'start', 'data binding':'BindingSource', 'CSV':'participants'}]
+    [api, 'ru/reference.html', {'как открыть вторую форму':'modal', 'горячие клавиши':'designer-commands', 'работа без интернета':'offline', 'как ускорить сборку':'offline', 'таблица':'DataGridView', 'CSV':'participants'}],
+    [english, 'reference.html', {'open a second form':'modal', 'keyboard shortcuts':'designer-commands', 'quick start':'start', 'faster builds':'offline', 'data binding':'BindingSource', 'CSV':'participants'}]
   ]) {
     const lookup = scope.createReference(data, readChapters(file));
-    for (const [q, href] of Object.entries({...queries, 'Rows.AddRange':'DataGridView.AddRows', 'Button.Click':'Button.Click'})) {
+    for (const [q, href] of Object.entries({...queries, '-trimpath':'offline', 'Rows.AddRange':'DataGridView.AddRows', 'Button.Click':'Button.Click'})) {
       const results = lookup.search(q);
       assert.equal(results[0]?.href, href, q);
       assert.ok(results.every(item => lookup.valid(item.href)));

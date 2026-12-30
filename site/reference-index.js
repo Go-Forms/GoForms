@@ -170,7 +170,7 @@ function createReference(api, chapters) {
   // Search their text as a fallback, keeping exact member hits first.
   const tasks = {
     start: ['как создать форму', 'первый проект', 'быстрый старт', 'quick start', 'first form', 'hello world'],
-    offline: ['без сети', 'офлайн', 'работа без интернета', 'offline', 'vendor'],
+    offline: ['без сети', 'офлайн', 'работа без интернета', 'offline', 'vendor', 'trimpath', 'как ускорить сборку', 'первая сборка', 'faster builds', 'first build'],
     install: ['настройка установки', 'поставить библиотеку', 'install GoForms', 'requirements', 'mingw'],
     participants: ['CSV', 'участники соревнования', 'contest participants', 'фильтр CSV'],
     modal: ['открыть вторую форму', 'как открыть вторую форму', 'open a second form', 'modal dialog'],

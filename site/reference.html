@@ -324,11 +324,17 @@ go run ./work/task1</pre>
 
 <section id="offline" data-group="Getting started">
 <h2>Working offline</h2>
-<p>With a network connection, open the folder containing <code>go.mod</code>, install the dependencies and verify the build on your target machine. Create a <code>vendor</code> directory to carry the source and dependencies together.</p>
-<figure class="code"><figcaption>In the application folder</figcaption><pre translate="no">go mod tidy
-go mod vendor
-go build -mod=vendor .</pre></figure>
-<p>Test with <code>go run -mod=vendor .</code> offline. If you use the designer, run its dependency preparation command before disconnecting. Use <code>-tags ci</code> only for tests without a display.</p><p>For local help, copy the complete <code>site</code> folder and open <code>site/reference.html</code>. You can also build a single HTML file from a GoForms checkout.</p>
+<p>Open the folder containing <code>go.mod</code> in VS Code. If it already contains <code>vendor/modules.txt</code> and builds offline, skip the preparation step.</p>
+<p>To take the dependencies with you, run the following commands while online. The <code>go mod vendor</code> command rebuilds the <code>vendor</code> directory. Keep your own code outside it.</p>
+<figure class="code"><figcaption>Prepare the application folder</figcaption><pre translate="no">go mod tidy
+go mod vendor</pre></figure>
+<p>If you work without <code>vendor</code>, run “GoForms: Prepare Project Dependencies” in VS Code before disconnecting. Then enable <code>goforms.build.offline</code> and test the build on your target machine. Use <code>-tags ci</code> for headless tests only. Omit it when running a window.</p>
+<h3 id="offline-build">How to test a form faster</h3>
+<p>When working in one folder, click “Run” or use <code>go run .</code>. The first Windows build can take several minutes. If the rules allow it, build once in your working folder before the contest. To try the form without a C compiler, choose “GoForms: Run in Browser (WebAssembly)” in VS Code. This requires a browser with WebGL. Test the final application on the target platform before submitting it.</p>
+<p>If you copy projects with their <code>vendor</code> directories on the same computer, use <code>-trimpath</code> from the first build. Go can then reuse some of its build cache across folders. Use the same flag in the original folder and in every copy. The Run button in Designer 0.14 uses the default build settings.</p>
+<figure class="code"><figcaption>In the terminal of each project copy</figcaption><pre translate="no">go build -mod=vendor -trimpath .</pre></figure>
+<h3 id="offline-help">Offline help</h3>
+<p>For local help, copy the complete <code>site</code> folder and open <code>site/reference.html</code>. You can also build a single HTML file from a GoForms checkout.</p>
 <figure class="code"><figcaption>In the GoForms repository</figcaption><pre translate="no">go run ./internal/cmd/gendocs -lang en -bundle GoForms-en.html</pre></figure>
 </section>
 
